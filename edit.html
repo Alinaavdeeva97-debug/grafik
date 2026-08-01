@@ -1,0 +1,580 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Между нами — редактор графика</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#F4EBDC; --card:#FFFCF5; --card2:#FBF4E7;
+  --ink:#2A2017; --ink2:#5A4B39; --muted:#9C8A72;
+  --line:#E4D6BE; --line2:#EFE6D4;
+  --accent:#B5512B; --amber:#C8893A; --green:#3F7256;
+  --urgent:#B23A2A; --important:#C8893A; --normal:#3F7256;
+  --shadow:0 1px 2px rgba(74,54,30,.06), 0 8px 28px rgba(74,54,30,.07);
+  --radius:16px;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{
+  font-family:"Manrope",-apple-system,system-ui,sans-serif; color:var(--ink); font-size:15px; line-height:1.45;
+  background:
+    radial-gradient(1200px 600px at 88% -8%, rgba(200,137,58,.18), transparent 60%),
+    radial-gradient(900px 500px at -5% 8%, rgba(63,114,86,.10), transparent 55%),
+    var(--paper);
+  -webkit-font-smoothing:antialiased; font-feature-settings:"tnum" 1;
+}
+body::before{content:""; position:fixed; inset:0; pointer-events:none; z-index:0; opacity:.5;
+  background-image:radial-gradient(rgba(122,90,58,.10) 1px, transparent 1.4px); background-size:22px 22px}
+.wrap{position:relative; z-index:1; max-width:1180px; margin:0 auto; padding:30px 24px 90px}
+
+.kicker{font-size:11px; letter-spacing:.28em; text-transform:uppercase; color:var(--accent); font-weight:700}
+h1{font-family:"Playfair Display",serif; font-weight:800; font-size:clamp(30px,4.6vw,48px); line-height:1; margin:.16em 0 .1em; letter-spacing:-.01em}
+h1 em{font-style:italic; color:var(--accent); font-weight:600}
+
+.banner{display:flex; gap:10px; align-items:flex-start; background:var(--card2); border:1px dashed var(--line);
+  border-radius:13px; padding:11px 15px; margin:16px 0 4px; font-size:13px; color:var(--ink2); max-width:820px}
+.banner b{color:var(--ink)}
+.viewlink{color:var(--accent); font-weight:700; text-decoration:underline; text-underline-offset:3px}
+
+.toolbar{display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin:20px 0 8px}
+.nav{display:flex; gap:8px}
+.navbtn{width:40px;height:40px;border-radius:50%; border:1px solid var(--line); background:var(--card); cursor:pointer;
+  font-size:18px; color:var(--ink); display:grid; place-items:center; box-shadow:var(--shadow); transition:.15s}
+.navbtn:hover{border-color:var(--accent); color:var(--accent); transform:translateY(-1px)}
+.weektitle{font-family:"Playfair Display",serif; font-size:24px; font-weight:700}
+.weektitle small{display:block; font-family:"Manrope"; font-size:11.5px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; color:var(--muted)}
+.today-link{border:0; background:transparent; color:var(--accent); font:inherit; font-weight:700; cursor:pointer; text-decoration:underline; text-underline-offset:3px}
+.spacer{flex:1}
+.status{display:inline-flex; align-items:center; gap:7px; font-size:12.5px; font-weight:600; color:var(--muted)}
+.status .dot{width:9px;height:9px;border-radius:50%; background:var(--muted)}
+.status.ok .dot{background:var(--green)} .status.warn .dot{background:var(--amber)} .status.loading .dot{background:var(--amber)}
+
+h2{font-family:"Playfair Display",serif; font-weight:700; font-size:22px; margin:30px 0 6px; display:flex; align-items:baseline; gap:10px}
+h2 .hint{font-family:"Manrope"; font-size:12px; font-weight:600; color:var(--muted); letter-spacing:.02em}
+
+/* schedule editor */
+.board{background:var(--card); border:1px solid var(--line); border-radius:var(--radius); box-shadow:var(--shadow); overflow:auto}
+table{border-collapse:collapse; width:100%; min-width:760px}
+thead .grp th{font-family:"Playfair Display",serif; font-weight:700; font-size:16px; padding:13px 12px 5px; text-align:left}
+thead .grp .locR{color:var(--accent)} thead .grp .locP{color:var(--green)}
+thead .grp .corner{font-family:"Manrope"; font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); font-weight:700}
+thead .roles th{font-size:10.5px; letter-spacing:.05em; text-transform:uppercase; color:var(--muted); font-weight:700; padding:0 12px 10px; text-align:left; border-bottom:1px solid var(--line)}
+.sep{border-left:2px solid var(--line2)}
+tbody td{padding:6px 10px; border-bottom:1px solid var(--line2); vertical-align:middle}
+tbody tr:last-child td{border-bottom:0}
+.daycell{white-space:nowrap; padding-left:12px}
+.daycell .dow{font-weight:800; font-size:14px}
+.daycell .dt{font-size:11.5px; color:var(--muted); font-weight:600}
+tr.weekend{background:rgba(200,137,58,.055)}
+tr.today .daycell{box-shadow:inset 3px 0 0 var(--accent)}
+tr.today .daycell .dow{color:var(--accent)}
+.cellin{width:100%; min-width:88px; border:1px solid transparent; background:transparent; font:inherit; font-weight:600; color:var(--ink);
+  padding:6px 8px; border-radius:8px; transition:.12s}
+.cellin::placeholder{color:var(--line); font-weight:600}
+.cellin:hover{background:var(--card2)}
+.cellin:focus{outline:none; box-shadow:0 0 0 3px rgba(181,81,43,.18); filter:brightness(1.04)}
+.cellin.filled{background:var(--card2)}
+tr.dayrow td{border-bottom:0}
+tr.noterow td{padding:0 12px 12px; border-bottom:1px solid var(--line2)}
+.notefields{display:flex; gap:10px; flex-wrap:wrap; padding-left:4px}
+.nf{flex:1; min-width:250px; display:flex; align-items:center; gap:8px; background:var(--card2); border:1px solid var(--line2); border-radius:9px; padding:3px 11px}
+.nf-ic{font-size:13px; opacity:.85}
+.notein{flex:1; min-width:0; border:0; background:transparent; font:inherit; font-weight:600; color:var(--ink); padding:7px 2px}
+.notein::placeholder{color:var(--muted); font-weight:500}
+.notein:focus{outline:none}
+.nf:focus-within{border-color:var(--accent); background:#fff; box-shadow:0 0 0 3px rgba(181,81,43,.1)}
+.nf.handoff{background:rgba(181,81,43,.06); border-color:rgba(181,81,43,.22)}
+.nf.filled{border-color:var(--accent)}
+.notesummary{width:100%; text-align:left; border:0; background:transparent; font:inherit; cursor:pointer; display:flex; align-items:center; gap:10px; padding:8px 12px; border-radius:9px; color:var(--ink2); font-weight:600; font-size:13px}
+.notesummary:hover{background:var(--card2)}
+.notesummary .arrow{margin-left:auto; color:var(--muted); font-size:12px}
+.notesummary .ph{color:var(--muted); font-weight:600}
+.notesummary.has .nsprev{color:var(--ink)}
+.nsprev{overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0}
+.notesummary.open{font-weight:700; color:var(--ink); font-size:12px; letter-spacing:.02em; padding-bottom:2px}
+
+/* events */
+.events{background:var(--card); border:1px solid var(--line); border-radius:var(--radius); box-shadow:var(--shadow); padding:18px; margin-top:8px}
+.addbar{display:flex; gap:10px; flex-wrap:wrap; align-items:center; padding-bottom:16px; margin-bottom:16px; border-bottom:1px dashed var(--line)}
+.addbar select, .addbar input{font:inherit; font-weight:600; color:var(--ink); background:var(--card2); border:1px solid var(--line); border-radius:10px; padding:10px 12px}
+.addbar input.etext{flex:1; min-width:200px}
+.lvlsel{cursor:pointer}
+.lvlsel[data-lvl="urgent"]{color:var(--urgent); border-color:var(--urgent)}
+.lvlsel[data-lvl="important"]{color:var(--important); border-color:var(--important)}
+.lvlsel[data-lvl="normal"]{color:var(--green); border-color:var(--green)}
+.addbtn{border:0; background:var(--ink); color:var(--paper); font:inherit; font-weight:700; padding:11px 20px; border-radius:10px; cursor:pointer; transition:.15s}
+.addbtn:hover{background:var(--accent)}
+
+.evrow{display:flex; align-items:center; gap:12px; padding:12px 14px; border-radius:12px; margin-bottom:9px;
+  border:1px solid var(--line2); border-left-width:5px; background:var(--card2); animation:rise .28s ease both}
+.evrow.urgent{border-left-color:var(--urgent); background:rgba(178,58,42,.07)}
+.evrow.important{border-left-color:var(--important); background:rgba(200,137,58,.09)}
+.evrow.normal{border-left-color:var(--green); background:rgba(63,114,86,.06)}
+.evlvl{border:1px solid var(--line); border-radius:8px; font:inherit; font-weight:700; font-size:12px; padding:5px 8px; cursor:pointer; background:#fff}
+.evrow.urgent .evlvl{color:var(--urgent); border-color:rgba(178,58,42,.4)}
+.evrow.important .evlvl{color:var(--important); border-color:rgba(200,137,58,.5)}
+.evrow.normal .evlvl{color:var(--green); border-color:rgba(63,114,86,.4)}
+.evrow.past{background:rgba(120,110,95,.07); border-left-color:var(--muted); opacity:.75}
+.evrow.past .evtext{color:var(--muted)}
+.evrow.past .evday{color:var(--muted)}
+.evrow.past .evlvl{color:var(--muted); border-color:var(--line)}
+.past-badge{font-size:10px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:.04em}
+.evday{font-weight:700; font-size:12.5px; color:var(--ink); white-space:nowrap; min-width:74px; font-variant-numeric:tabular-nums}
+.evday.week{color:var(--muted)}
+.evtext{flex:1; font-weight:600; color:var(--ink); border:1px solid transparent; border-radius:8px; padding:6px 8px; cursor:text}
+.evtext:hover{background:#fff}
+.evtext:focus{outline:none; background:#fff; border-color:var(--accent)}
+.evdel{border:0; background:transparent; color:var(--muted); width:30px;height:30px; border-radius:50%; cursor:pointer; font-size:16px; font-weight:700; line-height:1}
+.evdel:hover{background:rgba(178,58,42,.12); color:var(--urgent)}
+.emptyev{color:var(--muted); font-weight:600; padding:16px 4px; text-align:center}
+
+.savebar{position:sticky; bottom:0; margin-top:22px; display:flex; gap:12px; align-items:center; justify-content:flex-end;
+  padding:14px 18px; background:linear-gradient(180deg, transparent, var(--paper) 40%);}
+.savebtn{border:0; background:var(--green); color:#fff; font:inherit; font-weight:700; padding:13px 26px; border-radius:12px; cursor:pointer; box-shadow:var(--shadow); transition:.15s}
+.savebtn:hover{filter:brightness(1.06); transform:translateY(-1px)}
+.resetbtn{border:1px solid var(--line); background:var(--card); color:var(--ink2); font:inherit; font-weight:700; padding:12px 18px; border-radius:12px; cursor:pointer}
+
+.toast{position:fixed; left:50%; bottom:30px; transform:translateX(-50%) translateY(20px); background:var(--ink); color:var(--paper);
+  padding:13px 22px; border-radius:12px; font-weight:700; box-shadow:0 12px 40px rgba(0,0,0,.25); opacity:0; pointer-events:none; transition:.28s; z-index:50}
+.toast.show{opacity:1; transform:translateX(-50%) translateY(0)}
+.shiftpanel{margin:18px 0 4px}
+.today-brief{background:var(--card); border:1px solid var(--line); border-radius:14px; box-shadow:var(--shadow); padding:14px 16px; margin-bottom:12px}
+.tb-head{font-family:"Playfair Display",serif; font-size:17px; font-weight:700; margin-bottom:9px; display:flex; align-items:baseline; gap:8px}
+.tb-head span{font-family:"Manrope"; font-size:12px; font-weight:600; color:var(--muted); letter-spacing:.02em; text-transform:none}
+.ti{display:flex; align-items:center; gap:9px; padding:8px 12px; border-radius:10px; margin-bottom:6px; font-weight:600; border-left:4px solid}
+.ti:last-child{margin-bottom:0}
+.ti.urgent{background:rgba(178,58,42,.08); border-left-color:var(--urgent)}
+.ti.important{background:rgba(200,137,58,.1); border-left-color:var(--important)}
+.ti b{font-weight:800}
+.ti.urgent b{color:var(--urgent)} .ti.important b{color:var(--important)}
+.ti-tag{font-size:10px; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); font-weight:700}
+.ti-empty{color:var(--muted); font-weight:600; padding:2px 2px}
+.checklists{display:grid; grid-template-columns:repeat(3,1fr); gap:12px; align-items:start}
+@media(max-width:460px){.checklists{grid-template-columns:1fr}}
+.docsbar{display:flex; flex-wrap:wrap; align-items:center; gap:9px; margin-top:12px; padding:12px 14px; background:var(--card); border:1px solid var(--line); border-radius:14px; box-shadow:var(--shadow)}
+.docs-lbl{font-family:"Playfair Display",serif; font-weight:700; font-size:15px; margin-right:6px}
+.docpill{display:inline-flex; align-items:center; gap:4px; text-decoration:none; font-weight:700; font-size:13px; color:var(--ink2); background:var(--card2); border:1px solid var(--line); border-radius:999px; padding:6px 13px; transition:.15s}
+.docpill:hover{border-color:var(--accent); color:var(--accent); transform:translateY(-1px)}
+.cl{background:var(--card); border:1px solid var(--line); border-radius:14px; box-shadow:var(--shadow); overflow:hidden; align-self:start}
+.cl>summary{list-style:none; cursor:pointer; padding:13px 13px; font-family:"Playfair Display",serif; font-size:16px; font-weight:700; display:flex; align-items:center; gap:7px; white-space:nowrap}
+.cl>summary::-webkit-details-marker{display:none}
+.cl>summary::after{content:"▸"; color:var(--muted); font-size:13px; transition:.2s; font-family:"Manrope"}
+.cl[open]>summary::after{transform:rotate(90deg)}
+.cl-count{font-family:"Manrope"; font-size:12px; font-weight:700; color:var(--muted); background:var(--card2); border-radius:20px; padding:2px 10px; margin-left:auto}
+.cl-body{padding:2px 14px 14px}
+.cl-item{display:flex; gap:10px; align-items:flex-start; padding:7px 6px; border-radius:8px; cursor:pointer; font-size:13.5px; font-weight:600; line-height:1.35; transition:.12s}
+.cl-item:hover{background:var(--card2)}
+.cl-item input{margin-top:1px; width:18px; height:18px; accent-color:var(--green); cursor:pointer; flex-shrink:0}
+.cl-item.on span{color:var(--muted); text-decoration:line-through; text-decoration-color:rgba(156,138,114,.55)}
+
+@keyframes rise{from{opacity:0; transform:translateY(8px)} to{opacity:1; transform:none}}
+@media(max-width:640px){ .wrap{padding:20px 14px 70px} .weektitle{font-size:20px} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="kicker">Кофейня «Между нами» · редактор графика</div>
+  <h1>Заполнение <em>недели</em></h1>
+
+  <div class="banner">
+    <span>✎</span>
+    <div><b>Это черновик на твоём компьютере.</b> Здесь ты заполняешь график и заметки/события недели.
+    Пока изменения сохраняются локально (в этом браузере). Чтобы их видела вся команда — подключим запись прямо в Google-таблицу (разовая настройка). Витрину для просмотра открывай в <span class="viewlink" id="viewlink">график_смен.html</span>.</div>
+  </div>
+
+  <div class="toolbar">
+    <div class="nav"><button class="navbtn" id="prev">‹</button><button class="navbtn" id="next">›</button></div>
+    <div class="weektitle" id="weektitle"></div>
+    <button class="today-link" id="todayBtn">Сегодня</button>
+    <div class="spacer"></div>
+    <div class="status loading" id="status"><span class="dot"></span><span id="statustxt">загрузка…</span></div>
+  </div>
+
+  <section class="shiftpanel">
+    <div class="today-brief">
+      <div class="tb-head">⚡ Важное на сегодня <span id="todayLabel"></span></div>
+      <div id="todayImportant"></div>
+    </div>
+    <div class="checklists">
+      <details class="cl"><summary>🌅 Открытие<span class="cl-count" id="cnt-open">0/0</span></summary><div class="cl-body" id="cl-open"></div></details>
+      <details class="cl"><summary>🔄 Пересменка<span class="cl-count" id="cnt-handover">0/0</span></summary><div class="cl-body" id="cl-handover"></div></details>
+      <details class="cl"><summary>🌙 Закрытие<span class="cl-count" id="cnt-close">0/0</span></summary><div class="cl-body" id="cl-close"></div></details>
+    </div>
+    <div class="docsbar" id="docsbar"></div>
+  </section>
+
+  <h2>График смен <span class="hint">печатай имя или выбирай из списка · «до 12», «с 18:00» можно дописать</span></h2>
+  <div class="board" id="board"></div>
+
+  <h2>События и заметки недели <span class="hint">сортируются по важности и подсвечены цветом</span></h2>
+  <div class="events">
+    <div class="addbar">
+      <select class="lvlsel" id="newlvl" data-lvl="normal">
+        <option value="urgent">🔴 Срочно</option>
+        <option value="important">🟠 Важно</option>
+        <option value="normal" selected>🟢 Обычно</option>
+      </select>
+      <select id="newday"></select>
+      <input class="etext" id="newtext" placeholder="Что за событие? напр. «Собрание в 18:30», «Инвентаризация», «Привоз молока»">
+      <button class="addbtn" id="addbtn">＋ Добавить</button>
+    </div>
+    <div id="eventlist"></div>
+  </div>
+
+  <div class="savebar">
+    <button class="resetbtn" id="resetbtn">Сбросить неделю к таблице</button>
+    <button class="savebtn" id="savebtn">💾 Сохранить черновик</button>
+  </div>
+</div>
+
+<datalist id="rosterlist"></datalist>
+<div class="toast" id="toast"></div>
+
+<script>
+const SHEET_ID='12CZ6ZVvgWhFKHXyUh3J0TYcA6SdtGaUFppeL1x6Z434', GID='0';
+const MONTHS_SH=['янв','фев','мар','апр','мая','июн','июл','авг','сен','окт','ноя','дек'];
+const DOW_SH=['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
+const COLKEYS=['R_cash','R_s1','R_s2','P_cash','P_s1','P_s2'];
+const COLMETA=[['Разноторг','Касса'],['Разноторг','1 смена'],['Разноторг','2 смена'],['Площадь','Касса'],['Площадь','1 смена'],['Площадь','2 смена']];
+const RU_DOW={'пн':0,'вт':1,'ср':2,'чт':3,'пт':4,'сб':5,'вс':6};
+const ALIAS={'Ена':'Ёна','Ёна':'Ёна','Ëна':'Ёна','Ёнка':'Ёна','Милена':'Милена','Мел':'Милена','Александра':'Саша','Алексендра':'Саша','Саша':'Саша','Сережа':'Сергей','Серёжа':'Сергей','Сергей':'Сергей','Астинь':'Астинь','Аст':'Астинь','Ангелина':'Геля','Геля':'Геля','Алина босс':'Алина','Алина':'Алина'};
+const FALLBACK_ROSTER=['Ёна','Ира','Алина','Женя','Кирилл','Максим','Вера','Милена','Саша','Иван','Ксю','Софа','Данил','Юлия','Сергей','Азиз','Геля','Катя','Аурика','Али','Астинь','Арс','Влад','Даша'];
+const PALETTE=['#B5512B','#2F7E78','#A8842B','#4A5B9E','#3F7256','#97417E','#356A8C','#9C5A2E','#6E4E9E','#B23D5B','#5B6B57','#2C8C6A','#855397','#877A2E','#46639B','#A24B6E','#7C5A3A','#3A8385','#6E7B3E','#9B5240','#2D7FA0','#7E4E86','#5E5FA6','#A14A3C'];
+let colorOf={};   // имя(канон) -> цвет, строится из данных
+const SNAPSHOT_CSV = "Дата,,Кассир Разноторг,\"Разноторг \n1 смена\",\"Разноторг \n2 смена \",Кассир Площадь,\"Площадь \n1 смена \",\"Площадь \n2 смена\",\n15.09.2025,пн,,Ëна,Женя,,Ксю,Кирилл,\n16.09.2025,вт,,Ксю,Аст,,Ëна,Ëна,\n17.09.2025,ср,,Софа,Кирилл,,Ксю,Ëна,\n18.09.2025,чт,,Софа/Астинь с12,Астинь,,Ксю,Ксю,\n19.09.2025,пт,,Вера,Вера/Астинь с 20.00,,Софа,Кирилл,\n20.09.2025,сб,,Женя,Женя,,Астинь,Вера,\n21.09.2025,вс,,Женя,Женя/Астинь с 18,,Вера,Кирилл,\n22.09.2025,пн,,Вера,Кирилл,,Софа,Ксю,\n23.09.2025,вт,,Вера,Вера,,Ксю,Кирилл,\n24.09.2025,ср,,Вера,Вера,,Ксю,Кирилл,\n25.09.2025,чт,,Ксю,Астинь с 17.00,,Софа,Кирилл,\n26.09.2025,пт,,Софа,Кирилл,,Ëна,Ëна/ Астинь с 20,\n27.09.2025,сб,,Астинь,Женя,,Ëна,Ëна/Астинь с 19,\n28.09.2025,вс,,Женя,Женя,,Ëна,Ëна,\n29.09.2025,пн,,Вера,Вера,,Софа,Кирилл,\n30.09.2025,вт,,Софа,Астинь,,Ксю,Ëна/Кирилл с 20,\n01.10.2025,ср,,Ëна,Кирилл,,Вера,Женя,\n02.10.2025,чт,,Ëна,Кирилл,,Софа,Вера,\n03.10.2025,пт,,Ëна,Женя,,Софа,Кирилл,\n04.10.2025,сб,,Ксю/Вера,Женя,,Ëна,Ëна,\n05.10.2025,вс,,Вера,Вера,,Ëна,Женя,\n06.10.2025,пн,,Софа до 12,Кирилл,,Ксю,Вера,\n07.10.2025,вт,,Софа до 14.00,Вера,,Ксю,Ксю,\n08.10.2025,ср,,Софа до 12,Кирилл,,Ксю,Женя,\n09.10.2025,чт,,Ëна,Женя,,Софа до 12,Кирилл,\n10.10.2025,пт,,Ксю до 12.00,Кирилл,,Софа до 12/Ксю,Вера,\n11.10.2025,сб,,Женя,Женя,,Ëна,Ëна,\n12.10.2025,вс,,Вера,Вера,,Софа,Женя,\n13.10.2025,пн,,Софа до 12,Кирилл,,Ксю,Ëна,\n14.10.2025,вт,,Вера ,Женя,,Ксю,Софа с 18.00,\n15.10.2025,ср,,Вера ,Кирилл,,Алина,Ëна,\n16.10.2025,чт,,Вера ,Кирилл,,Софа,Ëна,\n17.10.2025,пт,,Алина,Кирилл,,Софа до 12/Ксю,Женя,\n18.10.2025,сб,,Софа,Софа,,Ëна,Женя,\n19.10.2025,вс,,Женя,Женя,,Милена,Ëна,\n20.10.2025,пн,,Вера,Кирилл,,Ксю,Софа,\n21.10.2025,вт,,Милена,Милена,,Вера,Кирилл,\n22.10.2025,ср,,Милена до 13,Кирилл,,Ксю,Вера,\n23.10.2025,чт,,Софа,Кирилл,,Ксю,Ëна,\n24.10.2025,пт,,Вера,Кирилл,,Ксю до 12/Ëна,Ëна до 18.30/Милена,\n25.10.2025,сб,,Женя,Женя,,Ëна,Ëна,\n26.10.2025,вс,,Женя,Женя,,Милена,Милена,\n27.10.2025,пн,Серёжа,Серёжа,,,Ксю,Кирилл,\n28.10.2025,вт,Алина,Алина ,,,Ксю,Ëна,\n29.10.2025,ср,Ксю,Серёжа,,,Ëна,Кирилл,\n30.10.2025,чт,Алина,Алина,,,Ксю,Кирилл,\n31.10.2025,пт,Алина,Кирилл,,,Ëна,Женя,\n01.11.2025,сб,Женя,Женя,,,Алина,Алина,\n02.11.2025,вс,Женя,Женя,,,Алина,Алина,\n03.11.2025,пн,,Серёжа ,Женя,,Ёна,Мел,\n04.11.2025,вт,,Женя,Женя,,Мел,Мел,\n05.11.2025,ср,,Алина,Алина,,Ёнка ,Сергей,\n06.11.2025,чт,,Алина,Алина,,Сергей,Сергей,\n07.11.2025,пт,,Алина,Алина,,Сергей ,Ёна,\n08.11.2025,сб,,Женя,Женя,,Софа,Сергей,\n09.11.2025,вс,,Женя,Женя,,Мел,Ёна,\n10.11.2025,пн,,Аурика,Кирилл ,,Серёжа до 16:30 ,Алина ,\n11.11.2025,вт,,Аурика,Ёна,,Мел,Мел,\n12.11.2025,ср,,Алина,Женя,,Аурика,Ёна,\n13.11.2025,чт,,Алина,Кирилл,,Мел до 13:00/Серёжа,Ёна,\n14.11.2025,пт,,Аурика,Кирилл ,,Мел,Мел,\n15.11.2025,сб,,Женя,Женя,,Мел,Мел,\n16.11.2025,вс,,Женя,Аурика,,Ёна ,Ёна,\n17.11.2025,пн,,Аурика до 12:30/ Софа до 13:00/Марина до 13:30,Аурика,,Алина ,Милена,\n18.11.2025,вт,,Аурика,Аурика,,Алина,Милена,\n19.11.2025,ср,,Аурика,Алина ,,Ёна,Милена,\n20.11.2025,чт,,Алина,Кирилл,,Аурика,Милена,\n21.11.2025,пт,,Аурика,Женя,,Ёна,Кирилл,\n22.11.2025,сб,,Ира,Ира,,Алина,Ёна,\n23.11.2025,вс,,Женя,Женя,,Ёна,Кирилл,\n24.11.2025,пн,,Аурика,Кирилл,,Ена ,Милена,\n25.11.2025,вт,,Александра ,Аурика,,Ира,Милена,\n26.11.2025,ср,,Ена,Женя,,Александра,Милена,\n27.11.2025,чт,,Ира ,Аурика,,Александра ,Милена ,\n28.11.2025,пт,,Аурика,Женя,,Ена ,Ена ,\n29.11.2025,сб,,Женя ,Кирилл,,Ира,Ира,\n30.11.2025,вс,,Ена,Женя,,Милена ,Кирилл,\n01.12.2025,пн,,Александра ,Александра ,,Ира,Кирилл,\n02.12.2025,вт,,Ена,Сережа,,Александра ,Александра ,\n03.12.2025,ср,,Александра,Кирилл,,Милена,Милена,\n04.12.2025,чт,,Ена,Кирилл,,Сережа,Ира,\n05.12.2025,пт,,Ена,Кирилл,,Ира,Ира,\n06.12.2025,сб,,Женя,Ира,,Милена,Милена,\n07.12.2025,вс,,Женя ,Женя,,Александра ,Александра ,\n08.12.2025,пн,,Кирилл,Сережа,,Александра ,Александра ,\n09.12.2025,вт,,Кирилл,Сережа,,Сережа до 10:00 / Милена,Ена,\n10.12.2025,ср,,Кирилл ,Женя,,Милена,Ена,\n11.12.2025,чт,,Кирилл,Ена,,Милена,Сережа,\n12.12.2025,пт,,Сережа,Ена,,Милена ,Милена,\n13.12.2025,сб,,Женя,Женя,,Ена,Ира,\n14.12.2025,вс,,Женя,Милена,,Ира,Ира ,\n15.12.2025,пн,,Ира,Ира ,,Александра ,Александра ,\n16.12.2025,вт,,Ира,Ира,,Ена,Ена,\n17.12.2025,ср,,Кирилл,Женя,,Милена ,Милена,\n18.12.2025,чт,,Кирилл,Ира,,Ена,Ена,\n19.12.2025,пт,,Кирилл,Ена ,,Александра ,Александра ,\n20.12.2025,сб,,Женя,Ира,,Кирилл,Александра ,\n21.12.2025,вс,,Милена,Милена ,,Александра ,Александра ,\n22.12.2025,пн,,Кирилл,Ира,,Сережа,Ена ,\n23.12.2025,вт,,Кирилл,Ира,,Сережа,Милена,\n24.12.2025,ср,,Ира,Ира,,Кирилл ,Ена,\n25.12.2025,чт,,Кирилл,Ира,,Александра ,Милена,\n26.12.2025,пт,,Ена,Кирилл,,Александра ,Милена,\n27.12.2025,сб,,Ена,Женя,,Александра ,Ира,\n28.12.2025,вс,,Женя,Женя,,Ира,Милена,\n29.12.2025,пн,,Женя,Женя ,,Ена,Ена,\n30.12.2025,вт,,Кирилл,Ира,,Милена,Милена ,\n31.12.2025,ср,,Кирилл,Ира,,Ена ,Милена,\n01.01.2026,чт,,Ира,Ира,,Милена,Милена ,\n02.01.2026,пт,,Женя ,Ира,,Кирилл,Ена ,\n03.01.2026,сб,,Женя ,Ира,,Кирилл,Ена,\n04.01.2026,вс,,Женя,Ира ,,Ена ,Ена,\n05.01.2026,пн,,Женя , Ира,,Кирилл,Ена,\n06.01.2026,вт,,Кирилл,Женя,,Александра ,Ена,\n07.01.2026,ср,,Ира,Ира,,Александра,Ена,\n08.01.2026,чт,,Кирилл,Ира,,Александра ,Ена,\n09.01.2026,пт,,Кирилл,Ена,,Милена,Милена,\n10.01.2026,сб,,Кирилл,Ира,,Женя,Ена ,\n11.01.2026,вс,,Женя ,Женя,,Милена,Милена,\n12.01.2026,пн,,Кирилл,Женя,,Александра,Ена,\n13.01.2026,вт,,Женя,Женя,,Кирилл,Ира,\n14.01.2026,ср,,Кирилл,Ира,,Александра ,Александра ,\n15.01.2026,чт,,Ира,Ира,,Кирилл,Ена,\n16.01.2026,пт,,Ира,Ира,,Кирилл,Ена,\n17.01.2026,сб,,Женя,Женя,,Ира,Ира,\n18.01.2026,вс,,Женя,Ира,,Александра,Ена,\n19.01.2026,пн,,Алексендра,Александра,,Кирилл,Ира,\n20.01.2026,вт,,Александра,Ена,,Кирилл,Ира,\n21.01.2026,ср,,Ира,Ира,,Кирилл,Женя,\n22.01.2026,чт,,Кирилл,Ира,,Ена,Ена,\n23.01.2026,пт,,Ира,Ира,,Кирилл,Ена,\n24.01.2026,сб,,Женя,Женя ,,Кирилл ,Ена,\n25.01.2026,вс,,Александра ,Александра ,,Женя,Ира,\n26.01.2026,пн,,Иван,Ира,,Ена,Ена,\n27.01.2026,вт,,Иван,Иван,,Ена,Ена,\n28.01.2026,ср,,Иван,Иван,,Ира,Женя,\n29.01.2026,чт,,Иван,Женя,,Ира,Ира ,\n30.01.2026,пт,,Александра ,Женя,,Иван,Ира,\n31.01.2026,сб,,Женя,Ира,,Александра,Александра ,\n01.02.2026,вс,,Женя,Женя,,Ена,Ена,\n02.02.2026,пн,,Иван,Ира,,Азиз,Ена,\n03.02.2026,вт,,Иван,Ира,,Алина,Ена,\n04.02.2026,ср,,Иван,Иван ,,Алина,Ена,\n05.02.2026,чт,,Иван,Азиз,,Алина,Ена,\n06.02.2026,пт,,Иван,Ира,,Алина,Ена,\n09.02.2026,пн,,Азиз ,Азиз/Ира,,Алина,Ёна ,\n10.02.2026,вс,,Иван,Азиз,,Ёна,Ира,\n11.02.2026,ср,,Иван,Ира,,Алина,Данил,\n12.02.2026,чт,,Иван,Ира,,Алина,Данил,\n13.02.2026,пт,,Иван,Ира,,Алина,Данил,\n14.02.2026,сб,,Иван,Азиз,,Данил,Ира,\n15.02.2026,вс,,Азиз,Азиз,,Ёна ,Ёна,\n16.02.2026,пн,,Ира,Ира ,,Алина,Ена ,\n17.02.2026,вт,, Иван,Ира,,Алина,Ена ,\n18.02.2026,ср,,Иван,Ира,,Алина,Ена,\n19.02.2026,чт,,Иван,Ира,,Алина,Ена,\n20.02.2026,пт,,Иван,Ира,,Алина,Ена,\n21.02.2026,сб,,Ира,Ира,,Данил,Данил,\n22.02.2026,вс,,Ира,Ира,,Данил,Данил,\n23.02.2026,пн,,Ира,Азиз с 17:30,,Алина ,Алина,\n24.02.2026,вт,,Ена,Ена ,,Алина,Данил,\n25.02.2026,ср,,Иван,Ена,,Алина,Алина,\n26.02.2026,чт,,Иван,Ена ,,Алина,Данил,\n27.02.2026,пт,,Иван,Ира,,Алина,Данил ,\n28.02.2026,сб,,Иван,Ира,,Данил,Ена,\n01.03.2026,вс,,Ира,Юлия,,Ена,Ена,\n02.03.2026,пн,,Азиз,Ира,,Данил,Ена,\n03.03.2026,вт,,Азиз,Юлия,,Алина,Данил,\n04.03.2026,ср,,Иван,Ира,,Данил,Ена,\n05.03.2026,чт,,Иван,Юлия,,Алина,Данил,\n06.03.2026,пт,,Иван,Ира,,Александра ,Алина,\n07.03.2026,сб,,Иван,Ира,,Александра ,Ена,\n08.03.2026,вс,,Юлия,Ена,,Алина,Алина,\n09.03.2026,пн,,Ена,Ена,,Ира,Ира,\n10.03.2026,вт,,Юлия ,Ена,,Алина ,Данил,\n11.03.2026,ср,,Иван,Азиз,,Алина,Ена,\n12.03.2026,чт,,Юлия,Азиз,,Александра ,Ена ,\n13.03.2026,пт,,Иван,Ира,,Александра ,Данил,\n14.03.2026,сб,,Иван,Азиз,,Ира,Ена,\n15.03.2026,вс,,Саша,Саша,,Данил,Ена,\n16.03.2026,пн,,Юлия ,Азиз ,,Максим ,Атхыр,\n17.03.2026,вт,,Юлия,Ира,,Алина,Ена,\n18.03.2026,ср,,Иван,Максим,,Алина,Ена,\n19.03.2026,чт,,Иван ,Азиз,,Алина,Атхыр,\n20.03.2026,пт,,Юлия,Ира,,Иван,Атхыр,\n21.03.2026,сб,,Иван,Максим,,Саша ,Саша,\n22.03.2026,вс,,Азиз,Максим,,Ира,Саша,\n23.03.2026,пн,,Азиз (до 14:00) ,Максим (с 14:00),,Алина ,Ира,\n24.03.2026,вт,,Юлия ,Ира,,Ена,Ена,\n25.03.2026,ср,,Иван,Азиз,,Алина,Максим,\n26.03.2026,чт,,Юлия,Максим,,Иван,Ена,\n27.03.2026,пт,,Иван,Ира,,Алина,Ена,\n28.03.2026,сб,,Ира,Азиз,,Ена,Саша,\n29.03.2026,вс,,Ена,Азиз,,Саша,Саша,\n30.03.2026,пн,,Максим,Максим ,,Алина,Ира,\n31.03.2026,вт,,Юлия,Алина босс,,Алина,Ена,\n01.04.2026,ср,,Алина босс,Ира,,Алина,Максим,\n02.04.2026,чт,,Юлия,Ира,,Алина,Ена,\n03.04.2026,пт,,Максим,Алина босс,,Алина,Ена,\n04.04.2026,сб,,Юлия,Алина босс,,Ена,Ира,\n05.04.2026,вс,,Максим,Максим ,,Ена,Ира,\n06.04.2026,пн,,Ира,Ира,,Алина,Максим,\n07.04.2026,вт,,Юлия,Ира,,Алина,Максим,\n08.04.2026,ср,,Юлия,Ира,,Алина,Ена,\n09.04.2026,чт,,Ира,Ира,,Алина,Ена,\n10.04.2026,пт,,Юлия ,Ира,,Алина,Ена ,\n11.04.2026,сб,,Ира,Ира,,Максим,Максим ,\n12.04.2026,вс,,Ира,Ира,,Ена,Максим,\n13.04.2026,пн,,Ира,Ена,,Саша,Саша,\n14.04.2026,вт,,Юлия,Ира ,,Ена,Максим,\n15.04.2026,ср,,Юлия,Ира,,Ена,Ена,\n16.04.2026,чт,,Юлия ,Ира,,Ена,Ена,\n17.04.2026,пт,,Ира,Ира,,,Максим,\n18.04.2026,сб,,Юлия,Максим ,,Ира,Ира,\n19.04.2026,вс,,Максим,Максим,,,,\n20.04.2026,пн,,Юлия,Ира ,,Алина до 16:30,Алина босс,\n21.04.2026,вт,,Максим ,Максим ,,Алина,Ёна,\n22.04.2026,ср,,Юлия,Алина босс,,Алина,Ёна,\n23.04.2026,чт,,Юлия,Ира ,,Алина,Ёна,\n24.04.2026,пт,,Ёна,Максим ,,Алина,Алина босс,\n25.04.2026,сб,,Ира ,Ира ,,Влад,Влад,\n26.04.2026,вс,,Максим ,Максим ,,Ира ,Влад,\n27.04.2026,пн,,Ена,Ена,,Максим,Максим ,\n28.04.2026,вт,,Максим,Влад,,Алина босс,Алина,\n29.04.2026,ср,,Влад,Ира,,Ена,Алина,\n30.04.2026,чт,,Максим ,Алина босс,,Ена,Алина,\n01.05.2026,пт,,Алина босс,Данил,,Алина,Ёна ,\n02.05.2026,сб,,Ёнка,Ена,,Данил,Данил,\n03.05.2026,вс,,Ира,\"Алина босс, Ира\",,Данил,Данил,\n04.05.2026,пн,,Али,Вера,,Ира /Сережа,Алина,\n05.05.2026,вт,,Вера ,Ира,,Ёнка,Алина,\n06.05.2026,ср,,Ёнка,Влад,,Алина,Катя,\n07.05.2026,чт,,Влад,Ира,,Вера,Ёнка,\n08.05.2026,пт,,Вера,Вера,,Влад,Ёнка,\n09.05.2026,сб,,Ира,Ира,,Ёнка,Ёнка,\n10.05.2026,вс,,Ира,Ира,,Алина,Катя,\n11.05.2026,пн,,Вера ,Вера ,,Али,Ёнка,\n12.05.2026,вт,,Вера ,Ира,,Али,Ёнка,\n13.05.2026,ср,,Максим ,Максим,,Али,Ёнка,\n14.05.2026,чт,,Али,Ира,,Алина,Вера ,\n15.05.2026,пт,,Али,Ира,,Алина,Максим ,\n16.05.2026,сб,,Вера ,Али,,Алина,Максим ,\n17.05.2026,вс,,Ира,Ира,,Алина,Максим ,\n18.05.2026,пн,,Ена,Ангелина ,,Максим,Максим,\n19.05.2026,вт,,Вера,Вера,,Алина,Ира,\n20.05.2026,ср,,Вера,Ёнка,,Алина,Максим ,\n21.05.2026,чт,,Алина,Ёнка,,Максим ,Ира,\n22.05.2026,пт,,Алина,Вера,,Катя,Максим,\n23.05.2026,сб,,Вера,Ангелина ,,Катя,Ира,\n24.05.2026,вс,,Ира,Ангелина ,,Ена ,Ëна,\n25.05.2026,пн,,Али,Максим,,Ира,Ёна,\n26.05.2026,вт,,Ира,Вера,,Али,Ёна,\n27.05.2026,ср,,Вера,Вера,,Ёна,Геля,\n28.05.2026,чт,,Вера,Геля,,Ёна,Максим,\n29.05.2026,пт,,Ира,Вера,,Катя,Максим,\n30.05.2026,сб,,Али,Геля,,Катя,Максим,\n31.05.2026,вс,,Ира,Геля,,Максим,Максим,\n01.06.2026,пн,,Вера,Геля,,Али,Максим,\n02.06.2026,вт,,Али,Ира,,Ёна,Максим ,\n03.06.2026,ср,,Ёна,Вера,,Катя,Ира ,\n04.06.2026,чт,,Вера,Вера,,Катя,Ёна ,\n05.06.2026,пт,,Вера,Ира,,Катя,Максим ,\n06.06.2026,сб,,Ира,Геля,,Ёна,Ёна ,\n07.06.2026,вс,,Ёна,Али,,Максим,Максим ,\n08.06.2026,пн,,Ёна,Геля,,Ира,Вера,\n09.06.2026,вт,,Ёна,Вера,,Катя,Ира,\n10.06.2026,ср,,Вера,Ёна,,Али,Максим ,\n11.06.2026,чт,,Максим,Максим,,Ёна,Ира ,\n12.06.2026,пт,,Максим,Вера,,Арс,Ира ,\n13.06.2026,сб,,Геля,Геля,,Ира,Ёна ,\n14.06.2026,вс,,Максим,Арс,,Ёна,Ёна,Собрание общее в 18:30 \n15.06.2026,пн,,Али,Ира,,Максим,Вера,\n16.06.2026,вт,,Вера,Вера,,Катя,Максим,сделать инвентеризацию \n17.06.2026,ср,,Максим,Геля,,Ёна,Ира,\n18.06.2026,чт,,Арс,Ёна,,Катя,Максим,\n19.06.2026,пт,,Али,Ёна,,Катя,Ира ,\n20.06.2026,сб,,Геля,Геля,,Ира,Арс,снимаем тик токи в 6 вечера \n21.06.2026,вс,,Ира,Максим,,Арс,Ёна,\n22.06.2026,пн,,Вера,Вера,,Арс,Ира,\n23.06.2026,вт,,Геля,Вера,,Катя,Ира,сделать инвентеризацию \n24.06.2026,ср,,Арс,Вера,,Катя,Ира ,\n25.06.2026,чт,,Максим,Ёна,,Ира,Вера,\n26.06.2026,пт,,Геля,Максим,,Ёна,Вера,\n27.06.2026,сб,,Ёна,Ёна,,Ира,Даша,\n28.06.2026,вс,,Максим,Геля,,Ёна,Даша,Собрание общее в 18:30 \n29.06.2026,пн,,Вера,Ира,,Арс,Геля,\n30.06.2026,вт,,Даша,Ёна,,Катя,Максим,сделать инвентеризацию \n01.07.2026,ср,,Даша,Ира,,Максим,Максим,\n02.07.2026,чт,,Даша,Арс,,Катя,Ира,\n03.07.2026,пт,,Вера,Вера,,Катя,Ёна,\n04.07.2026,сб,,Ира,Максим,,Ёна,Ёна,\n05.07.2026,вс,,Максим,Максим,,Ёна,Геля,\n06.07.2026,пн,,Арс,Вера,,Даша,Лера,\n07.07.2026,вт,,Арс,Вера,,Катя,Ира,сделать инвентеризацию \n08.07.2026,ср,,Вера,Вера,,Ёна,Ёна,\n09.07.2026,чт,,Ира,Даша,,Катя,Ёна,\n10.07.2026,пт,,Максим,Вера,,Катя,Лера,\n11.07.2026,сб,,Арс,Лера,,Ёна,Максим,\n12.07.2026,вс,,Ира,Ира,,Максим,Максим,Собрание общее в 18:30 \n13.07.2026,пн,,,,,,,\n14.07.2026,вт,,,,,,,\n15.07.2026,ср,,,,,,,\n16.07.2026,чт,,,,,,,\n17.07.2026,пт,,,,,,,\n18.07.2026,сб,,,,,,,\n19.07.2026,вс,,,,,,,\n20.07.2026,пн,,,,,,,\n21.07.2026,вт,,,,,,,\n22.07.2026,ср,,,,,,,\n23.07.2026,чт,,,,,,,\n24.07.2026,пт,,,,,,,\n25.07.2026,сб,,,,,,,\n26.07.2026,вс,,,,,,,\n27.07.2026,пн,,,,,,,\n28.07.2026,вт,,,,,,,\n29.07.2026,ср,,,,,,,\n30.07.2026,чт,,,,,,,\n31.07.2026,пт,,,,,,,Празднуем новый год!!!!!\n01.08.2026,сб,,,,,,,\n02.08.2026,вс,,,,,,,\n03.08.2026,пн,,,,,,,\n04.08.2026,вт,,,,,,,\n05.08.2026,ср,,,,,,,\n06.08.2026,чт,,,,,,,\n07.08.2026,пт,,,,,,,\n08.08.2026,сб,,,,,,,\n09.08.2026,вс,,,,,,,\n10.08.2026,пн,,,,,,,\n11.08.2026,вт,,,,,,,\n12.08.2026,ср,,,,,,,\n13.08.2026,чт,,,,,,,\n14.08.2026,пт,,,,,,,\n15.08.2026,сб,,,,,,,\n16.08.2026,вс,,,,,,,";   // встроенный снимок графика (запаска, если нет связи с таблицей)
+const LEVELS={urgent:{label:'🔴 Срочно',rank:0},important:{label:'🟠 Важно',rank:1},normal:{label:'🟢 Обычно',rank:2}};
+const CHECKLISTS={
+  open:{items:[
+    'Прийти за 20 минут до смены',
+    'Проверить воду',
+    'Проверить лёд',
+    'Включить кофемашину, запустить программу',
+    'Прогнать таблетку, настроить помол (зафиксировать)',
+    'Выставить десерты, привести витрину в вид',
+    'Убрать просрочку с витрины',
+    'Настроить и включить экраны',
+    'Включить музыку в кофейне и на улице',
+    'Выставить стулья на террасе',
+    'Надеть фартук',
+    'При необходимости заказать воду / десерты',
+    'Скинуть отчёт об открытии в чат']},
+  handover:{items:[
+    'Помыть зону бариста (питчеры, посуда, стол, коврик, нок-бокс)',
+    'Наполнить банки с ингредиентами',
+    'Проклеить и пропечатать стаканы',
+    'Помыть пол',
+    'Проверить воду под кофемашиной',
+    'Посчитать кассу (не сходится — старшей бариста)',
+    'Вынести мусор',
+    'Уходить, когда старшая бариста «окнет»']},
+  close:{items:[
+    'Посчитать запасные стаканы и крышки',
+    'Протереть витрину, кофемашину, полки, аукс, стеллаж от пыли',
+    'Наполнить банки',
+    'Помыть холодильник',
+    'Навести порядок на полках',
+    'Напечатать стаканы',
+    'Выключить музыку',
+    'Помыть кофемашину (химия + слепой, щётка, холдеры, сетка, поддон, от разводов)',
+    'Помыть посуду, протереть столы',
+    'Помыть пол везде, отодвигая предметы',
+    'Посчитать кассу',
+    'Посчитать стаканы, скинуть список снабжения',
+    'Вынести мусор',
+    'Заказать воду, проверить под кофемашиной',
+    'Отписаться завтрашнему бариста по ситуации']}
+};
+const DOCS_DIR='документация';
+const DOCS=[
+  {label:'Библия бариста', file:'Библия бариста.pptx'},
+  {label:'Регламент бариста', file:'Регламент бариста.docx'},
+  {label:'Гайд по десертам', file:'🍰_ГАЙД_Как_сохранить_качество_и_увеличить_продажи_десертов.docx'},
+  {label:'Колд брю', file:'колд брю.docx'},
+  {label:'Правила «Между нами»', file:'правила Между нами.docx'},
+  {label:'Работа с клиентами', file:'Регламент_работы_с_клиентами.pdf'}
+];
+let CL_ITEMS={open:CHECKLISTS.open.items.slice(), handover:CHECKLISTS.handover.items.slice(), close:CHECKLISTS.close.items.slice()};  // переопределяется из листа «Чеклисты»
+const LS_KEY='mn_rota_editor_v1';
+
+// ---- dates ----
+function parseISO(s){const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d);}
+function fmtISO(dt){return dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0');}
+function weekLabel(mon){const b=new Date(mon);b.setDate(mon.getDate()+6);
+  const mA=MONTHS_SH[mon.getMonth()],mB=MONTHS_SH[b.getMonth()];
+  return mon.getMonth()===b.getMonth()?`${mon.getDate()}–${b.getDate()} ${mB} ${b.getFullYear()}`:`${mon.getDate()} ${mA} – ${b.getDate()} ${mB} ${b.getFullYear()}`;}
+
+// ---- CSV parse ----
+function parseCSV(text){const rows=[];let row=[],f='',i=0,q=false;
+  while(i<text.length){const c=text[i];
+    if(q){if(c==='"'){if(text[i+1]==='"'){f+='"';i++;}else q=false;}else f+=c;}
+    else{if(c==='"')q=true;else if(c===','){row.push(f);f='';}else if(c==='\n'){row.push(f);rows.push(row);row=[];f='';}else if(c==='\r'){}else f+=c;}
+    i++;}
+  row.push(f);rows.push(row);return rows;}
+function parseToken(tok){tok=tok.trim();let m=tok.match(/\(([^)]*)\)/);if(m)tok=(tok.slice(0,m.index)+tok.slice(m.index+m[0].length)).trim();
+  m=tok.match(/\s(до|с)\s*\d.*$/);if(m)tok=tok.slice(0,m.index).trim();tok=tok.replace(/^[\s.,]+|[\s.,]+$/g,'');return ALIAS[tok]||tok;}
+
+// ---- state ----
+let SHEET={};           // iso -> {R_cash:'',...,note:''}
+let roster=new Set(FALLBACK_ROSTER);
+let monISO='';          // current week's Monday iso
+let store=loadStore();  // {sched:{iso|key:val}, events:{weekIso:[...]}, notes:{iso:txt}, handoff:{iso:txt}}
+let expandedDays=new Set();   // какие дни раскрыты (заметки/передача)
+
+function loadStore(){try{const s=JSON.parse(localStorage.getItem(LS_KEY))||{};return{sched:s.sched||{},events:s.events||{},notes:s.notes||{},handoff:s.handoff||{},checks:s.checks||{}};}catch(e){return{sched:{},events:{},notes:{},handoff:{},checks:{}};}}
+function saveStore(){localStorage.setItem(LS_KEY,JSON.stringify(store));}
+
+function mondayOf(dt){const m=new Date(dt);m.setDate(dt.getDate()-((dt.getDay()+6)%7));m.setHours(0,0,0,0);return m;}
+
+// ---- data build ----
+function buildFromCSV(csv){
+  const rows=parseCSV(csv).slice(1); SHEET={};
+  for(const r0 of rows){const r=r0.slice();while(r.length<9)r.push('');
+    const d=(r[0]||'').trim();if(!/^\d{2}\.\d{2}\.\d{4}$/.test(d))continue;
+    const[dd,mm,yy]=d.split('.');const iso=`${yy}-${mm}-${dd}`;
+    SHEET[iso]={R_cash:r[2].trim(),R_s1:r[3].trim(),R_s2:r[4].trim(),P_cash:r[5].trim(),P_s1:r[6].trim(),P_s2:r[7].trim(),note:r[8].trim()};
+    [r[2],r[3],r[4],r[5],r[6],r[7]].forEach(cell=>cell.split(/[\/,]/).forEach(t=>{const n=parseToken(t);if(n)roster.add(n);}));
+  }
+}
+function hexToRgb(h){h=h.replace('#','');return[parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)];}
+function mix(hex,w,p){const a=hexToRgb(hex),b=hexToRgb(w);const r=a.map((v,i)=>Math.round(v*p+b[i]*(1-p)));return `rgb(${r[0]},${r[1]},${r[2]})`;}
+function buildColors(){   // цвет каждому сотруднику по частоте смен (как в витрине)
+  const cnt={};
+  Object.values(SHEET).forEach(d=>['R_cash','R_s1','R_s2','P_cash','P_s1','P_s2'].forEach(k=>
+    (d[k]||'').split(/[\/,]/).forEach(t=>{const n=parseToken(t); if(n)cnt[n]=(cnt[n]||0)+1;})));
+  colorOf={};
+  Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]).forEach((n,i)=>colorOf[n]=PALETTE[i%PALETTE.length]);
+}
+function colorFor(cell){ if(!cell)return null; const n=parseToken(cell.split(/[\/,]/)[0]); return n?(colorOf[n]||null):null; }
+
+// ---- schedule value helpers (overlay over sheet) ----
+function schedVal(iso,key){const k=iso+'|'+key;return (k in store.sched)?store.sched[k]:((SHEET[iso]&&SHEET[iso][key])||'');}
+function setSched(iso,key,val){const k=iso+'|'+key;const base=(SHEET[iso]&&SHEET[iso][key])||'';if(val===base)delete store.sched[k];else store.sched[k]=val;}
+function noteVal(iso){return (iso in store.notes)?store.notes[iso]:((SHEET[iso]&&SHEET[iso].note)||'');}
+function setNote(iso,val){const base=(SHEET[iso]&&SHEET[iso].note)||'';if(val===base)delete store.notes[iso];else store.notes[iso]=val;}
+function handoffVal(iso){return store.handoff[iso]||'';}
+function setHandoff(iso,val){if(val)store.handoff[iso]=val;else delete store.handoff[iso];}
+
+// ---- events ----
+function currentEvents(){return store.events[monISO]||[];}
+function materialize(){if(!store.events[monISO])store.events[monISO]=[];return store.events[monISO];}
+function effDate(e){const mon=parseISO(monISO);const s=new Date(mon);if(e.day==='week'){s.setDate(mon.getDate()+6);return s;}return parseISO(e.day);}
+function isPast(e){const t=new Date();t.setHours(0,0,0,0);return effDate(e)<t;}
+function sortEvents(ev){return ev.slice().sort((a,b)=>{
+  const pa=isPast(a)?1:0,pb=isPast(b)?1:0;
+  if(pa!==pb)return pa-pb;                       // активные сверху, прошедшие вниз
+  if(pa)return effDate(a)-effDate(b);            // прошедшие — по дате
+  return LEVELS[a.lvl].rank-LEVELS[b.lvl].rank || (a.day==='week'?-1:b.day==='week'?1:a.day.localeCompare(b.day));
+});}
+
+// ---- render ----
+function render(){
+  const mon=parseISO(monISO);
+  document.getElementById('weektitle').innerHTML=`${weekLabel(mon)}<small>заполнение · неделя</small>`;
+  renderBoard(mon);
+  renderDaySelect(mon);
+  renderEvents();
+  renderShiftPanel();
+}
+function renderBoard(mon){
+  const todayISO=fmtISO(new Date());
+  let head=`<thead><tr class="grp"><th class="corner">День</th>
+    <th class="locR" colspan="3">Разноторг</th><th class="locP sep" colspan="3">Площадь</th></tr>
+    <tr class="roles"><th></th><th>1 смена</th><th>2 смена</th><th>Касса</th>
+    <th class="sep">1 смена</th><th>2 смена</th><th>Касса</th></tr></thead>`;
+  let body='<tbody>';
+  for(let i=0;i<7;i++){const dt=new Date(mon);dt.setDate(mon.getDate()+i);const iso=fmtISO(dt);
+    const cls=[i>=5?'weekend':'',iso===todayISO?'today':''].filter(Boolean).join(' ');
+    const cell=(key,sep)=>{const v=schedVal(iso,key); const c=colorFor(v);
+      const st=c?` style="background:${mix(c,'#FFFCF5',.16)};color:${mix(c,'#241a10',.72)};border-color:${mix(c,'#FFFCF5',.5)}"`:'';
+      return `<td${sep?' class="sep"':''}><input class="cellin${v?' filled':''}"${st} list="rosterlist" value="${v.replace(/"/g,'&quot;')}" placeholder="—" data-iso="${iso}" data-key="${key}"></td>`;};
+    const nv=noteVal(iso), hv=handoffVal(iso), open=expandedDays.has(iso);
+    let noteCell;
+    if(open){
+      noteCell=`<button class="notesummary open" data-iso="${iso}">📝 Заметки дня и передача сменщику <span class="arrow">▾</span></button>
+        <div class="notefields">
+          <div class="nf${nv?' filled':''}"><span class="nf-ic">📝</span><input class="notein" data-iso="${iso}" data-kind="note" placeholder="Заметка дня — что важно по этому дню" value="${escapeHtml(nv)}"></div>
+          <div class="nf handoff${hv?' filled':''}"><span class="nf-ic">🔁</span><input class="notein" data-iso="${iso}" data-kind="handoff" placeholder="Передай сменщику — что доделать и почему" value="${escapeHtml(hv)}"></div>
+        </div>`;
+    } else {
+      const prev=(nv||hv)
+        ? [nv?`📝 ${escapeHtml(nv)}`:'', hv?`🔁 ${escapeHtml(hv)}`:''].filter(Boolean).join('&nbsp;&nbsp;·&nbsp;&nbsp;')
+        : '<span class="ph">＋ заметка дня / передать сменщику</span>';
+      noteCell=`<button class="notesummary${(nv||hv)?' has':''}" data-iso="${iso}"><span class="nsprev">${prev}</span><span class="arrow">▸</span></button>`;
+    }
+    body+=`<tr class="dayrow ${cls}"><td class="daycell"><div class="dow">${DOW_SH[i]}</div><div class="dt">${dt.getDate()} ${MONTHS_SH[dt.getMonth()]}</div></td>
+      ${cell('R_s1')}${cell('R_s2')}${cell('R_cash')}${cell('P_s1',true)}${cell('P_s2')}${cell('P_cash')}</tr>
+      <tr class="noterow ${cls}"><td colspan="7">${noteCell}</td></tr>`;
+  }
+  body+='</tbody>';
+  document.getElementById('board').innerHTML=`<table>${head}${body}</table>`;
+  document.querySelectorAll('.cellin').forEach(inp=>inp.addEventListener('input',e=>{
+    const val=e.target.value.trim();
+    setSched(e.target.dataset.iso,e.target.dataset.key,val);
+    e.target.classList.toggle('filled',!!val);
+    const c=colorFor(val);
+    e.target.style.background=c?mix(c,'#FFFCF5',.16):'';
+    e.target.style.color=c?mix(c,'#241a10',.72):'';
+    e.target.style.borderColor=c?mix(c,'#FFFCF5',.5):'';
+    autosave();}));
+  document.querySelectorAll('.notein').forEach(inp=>inp.addEventListener('input',e=>{
+    const iso=e.target.dataset.iso, val=e.target.value.trim();
+    if(e.target.dataset.kind==='note') setNote(iso,val); else setHandoff(iso,val);
+    e.target.closest('.nf').classList.toggle('filled',!!val); autosave();}));
+  document.querySelectorAll('.notesummary').forEach(b=>b.addEventListener('click',()=>{
+    const iso=b.dataset.iso;
+    expandedDays.has(iso)?expandedDays.delete(iso):expandedDays.add(iso);
+    renderBoard(mon);
+    if(expandedDays.has(iso)){const f=document.querySelector(`.notein[data-iso="${iso}"][data-kind="note"]`); if(f)f.focus();}
+  }));
+}
+function focusDesc(){const a=document.activeElement; if(a&&a.dataset&&a.classList&&(a.classList.contains('notein')||a.classList.contains('cellin')))
+    return {sel:a.classList.contains('notein')?`.notein[data-iso="${a.dataset.iso}"][data-kind="${a.dataset.kind}"]`:`.cellin[data-iso="${a.dataset.iso}"][data-key="${a.dataset.key}"]`, pos:a.selectionStart}; return null;}
+function restoreFocus(d){if(!d)return; const el=document.querySelector(d.sel); if(el){el.focus(); try{el.setSelectionRange(d.pos,d.pos);}catch(e){}}}
+function renderDaySelect(mon){
+  const sel=document.getElementById('newday');let opts='<option value="week">🗓 Вся неделя</option>';
+  for(let i=0;i<7;i++){const dt=new Date(mon);dt.setDate(mon.getDate()+i);
+    opts+=`<option value="${fmtISO(dt)}">${DOW_SH[i]}, ${dt.getDate()} ${MONTHS_SH[dt.getMonth()]}</option>`;}
+  sel.innerHTML=opts;
+}
+function dayLabel(day){if(day==='week')return'Вся неделя';const dt=parseISO(day);return `${DOW_SH[(dt.getDay()+6)%7]}, ${dt.getDate()} ${MONTHS_SH[dt.getMonth()]}`;}
+function renderEvents(){
+  const list=document.getElementById('eventlist');const ev=sortEvents(currentEvents());
+  if(!ev.length){list.innerHTML='<div class="emptyev">На эту неделю событий нет. Добавь первое ↑</div>';return;}
+  list.innerHTML=ev.map(e=>{
+    const opts=Object.keys(LEVELS).map(k=>`<option value="${k}"${k===e.lvl?' selected':''}>${LEVELS[k].label}</option>`).join('');
+    const past=isPast(e);
+    return `<div class="evrow ${e.lvl}${past?' past':''}" data-id="${e.id}">
+      <select class="evlvl">${opts}</select>
+      <span class="evday${e.day==='week'?' week':''}">${dayLabel(e.day)}${past?' <span class="past-badge">· прошло</span>':''}</span>
+      <span class="evtext" contenteditable="true">${escapeHtml(e.text)}</span>
+      <button class="evdel" title="Удалить">✕</button></div>`;
+  }).join('');
+  list.querySelectorAll('.evrow').forEach(row=>{
+    const id=row.dataset.id;
+    row.querySelector('.evlvl').addEventListener('change',ev2=>{const e=materialize().find(x=>x.id===id);if(e){e.lvl=ev2.target.value;autosave();renderEvents();}});
+    row.querySelector('.evtext').addEventListener('blur',ev2=>{const e=materialize().find(x=>x.id===id);if(e){e.text=ev2.target.textContent.trim();autosave();}});
+    row.querySelector('.evdel').addEventListener('click',()=>{store.events[monISO]=materialize().filter(x=>x.id!==id);autosave();renderEvents();});
+  });
+  renderTodayImportant();
+}
+function escapeHtml(s){return s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+
+// ---- панель смены: чек-листы + важное на сегодня ----
+function renderShiftPanel(){ renderTodayImportant(); renderChecklists(); renderDocs(); }
+function renderDocs(){
+  const el=document.getElementById('docsbar'); if(!el)return;
+  el.innerHTML='<span class="docs-lbl">📄 Документы и тех.карты</span>'+
+    DOCS.map(d=>`<a class="docpill" href="${encodeURIComponent(DOCS_DIR)}/${encodeURIComponent(d.file)}" download title="Открыть/скачать: ${d.file.replace(/"/g,'')}">${d.label} ↓</a>`).join('');
+}
+function renderTodayImportant(){
+  const tISO=fmtISO(new Date()), tWeek=fmtISO(mondayOf(new Date()));
+  const dt=new Date();
+  document.getElementById('todayLabel').textContent=`${DOW_SH[(dt.getDay()+6)%7]}, ${dt.getDate()} ${MONTHS_SH[dt.getMonth()]}`;
+  const evs=(store.events[tWeek]||[])
+    .filter(e=>(e.day===tISO||e.day==='week') && (e.lvl==='urgent'||e.lvl==='important'))
+    .sort((a,b)=>LEVELS[a.lvl].rank-LEVELS[b.lvl].rank);
+  const el=document.getElementById('todayImportant');
+  el.innerHTML = evs.length ? evs.map(e=>
+    `<div class="ti ${e.lvl}"><b>${e.lvl==='urgent'?'Срочно':'Важно'}</b> ${escapeHtml(e.text)}${e.day==='week'?' <span class="ti-tag">вся неделя</span>':''}</div>`).join('')
+    : '<div class="ti-empty">На сегодня ничего срочного — хорошего дня ☕</div>';
+}
+function renderChecklists(){
+  const tISO=fmtISO(new Date());
+  ['open','handover','close'].forEach(id=>{
+    const items=CL_ITEMS[id]; let done=0;
+    document.getElementById('cl-'+id).innerHTML=items.map((it,i)=>{
+      const key=tISO+'|'+id+'|'+i, on=!!store.checks[key]; if(on)done++;
+      return `<label class="cl-item${on?' on':''}"><input type="checkbox" data-key="${key}" data-list="${id}" ${on?'checked':''}><span>${escapeHtml(it)}</span></label>`;
+    }).join('');
+    document.getElementById('cnt-'+id).textContent=`${done}/${items.length}`;
+  });
+  document.querySelectorAll('.cl-item input').forEach(inp=>inp.addEventListener('change',e=>{
+    const key=e.target.dataset.key, id=e.target.dataset.list;
+    if(e.target.checked)store.checks[key]=1; else delete store.checks[key];
+    e.target.closest('.cl-item').classList.toggle('on',e.target.checked);
+    const items=CL_ITEMS[id].length;
+    const done=Object.keys(store.checks).filter(k=>k.startsWith(tISO+'|'+id+'|')).length;
+    document.getElementById('cnt-'+id).textContent=`${done}/${items}`;
+    autosave();
+  }));
+}
+
+// ---- add event ----
+document.getElementById('newlvl').addEventListener('change',e=>e.target.dataset.lvl=e.target.value);
+document.getElementById('addbtn').addEventListener('click',addEvent);
+document.getElementById('newtext').addEventListener('keydown',e=>{if(e.key==='Enter')addEvent();});
+function addEvent(){
+  const text=document.getElementById('newtext').value.trim();if(!text){toast('Впиши текст события');return;}
+  const lvl=document.getElementById('newlvl').value, day=document.getElementById('newday').value;
+  materialize().push({id:'e'+Date.now(),day,text,lvl});
+  document.getElementById('newtext').value='';
+  autosave();renderEvents();
+}
+
+// ---- nav ----
+function shiftWeek(n){const m=parseISO(monISO);m.setDate(m.getDate()+7*n);monISO=fmtISO(m);render();}
+document.getElementById('prev').onclick=()=>shiftWeek(-1);
+document.getElementById('next').onclick=()=>shiftWeek(1);
+document.getElementById('todayBtn').onclick=()=>{monISO=fmtISO(mondayOf(new Date()));render();};
+
+// ---- save / reset ----
+let saveT;function autosave(){saveStore();clearTimeout(saveT);document.getElementById('savebtn').textContent='💾 Сохранено';saveT=setTimeout(()=>document.getElementById('savebtn').textContent='💾 Сохранить черновик',1500);}
+document.getElementById('savebtn').onclick=()=>{saveStore();toast('Черновик сохранён на этом компьютере');};
+document.getElementById('resetbtn').onclick=()=>{
+  if(!confirm('Сбросить эту неделю к тому, что сейчас в Google-таблице? Локальные правки этой недели пропадут.'))return;
+  const mon=parseISO(monISO);
+  for(let i=0;i<7;i++){const dt=new Date(mon);dt.setDate(mon.getDate()+i);const iso=fmtISO(dt);
+    COLKEYS.forEach(k=>delete store.sched[iso+'|'+k]);
+    delete store.notes[iso]; delete store.handoff[iso];}
+  delete store.events[monISO];
+  saveStore();render();toast('Неделя сброшена к таблице');
+};
+function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2200);}
+document.getElementById('viewlink').onclick=()=>{location.href='index.html';};
+
+// ---- roster datalist ----
+function fillRoster(){document.getElementById('rosterlist').innerHTML=[...roster].sort((a,b)=>a.localeCompare(b,'ru')).map(n=>`<option value="${n}">`).join('');}
+
+// ---- boot ----
+function setStatus(txt,cls){const s=document.getElementById('status');s.className='status '+cls;document.getElementById('statustxt').textContent=txt;}
+async function fetchChecklists(){   // читаем чек-листы из листа «Чеклисты» (колонки Открытие/Пересменка/Закрытие)
+  try{
+    const url=`https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent('Чеклисты')}&_=${Date.now()}`;
+    const r=await fetch(url); if(!r.ok) throw 0;
+    const rows=parseCSV(await r.text()); if(rows.length<2) return;
+    const header=rows[0].map(h=>(h||'').toLowerCase());
+    const colFor=kw=>header.findIndex(h=>h.includes(kw));
+    const pick=ci=>{ if(ci<0) return null; const a=[]; for(let i=1;i<rows.length;i++){const v=(rows[i][ci]||'').trim(); if(v)a.push(v);} return a.length?a:null; };
+    const o=pick(colFor('откр')), h=pick(colFor('пересмен')), z=pick(colFor('закр'));
+    if(o) CL_ITEMS.open=o; if(h) CL_ITEMS.handover=h; if(z) CL_ITEMS.close=z;
+    if(o||h||z){ renderChecklists(); const el=document.getElementById('clsrc'); if(el) el.textContent='· из таблицы'; }
+  }catch(e){ /* нет листа «Чеклисты» — остаются встроенные */ }
+}
+async function boot(){
+  monISO=fmtISO(mondayOf(new Date()));
+  const tISO=fmtISO(new Date());   // галочки чек-листов держим только за сегодня
+  Object.keys(store.checks).forEach(k=>{if(!k.startsWith(tISO+'|'))delete store.checks[k];});
+  try{ buildFromCSV(SNAPSHOT_CSV); }catch(e){}   // сразу показать имена из встроенного снимка
+  buildColors();
+  fillRoster(); render();
+  fetchChecklists();
+  setStatus('обновляю из таблицы…','loading');
+  try{
+    const url=`https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?format=csv&gid=${GID}&_=${Date.now()}`;
+    const r=await fetch(url);if(!r.ok)throw new Error(r.status);
+    buildFromCSV(await r.text());
+    buildColors();
+    const fd=focusDesc();            // не сбить курсор, если уже печатаешь
+    fillRoster(); render();
+    restoreFocus(fd);
+    setStatus('график подгружен из таблицы','ok');
+  }catch(e){ setStatus('показан сохранённый снимок — обновится при связи','warn'); }
+}
+boot();
+</script>
+</body>
+</html>

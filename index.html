@@ -1,0 +1,617 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Между нами — график смен</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;0,800;1,600&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#F4EBDC; --paper2:#EFE3CF;
+  --card:#FFFCF5; --card2:#FBF4E7;
+  --ink:#2A2017; --ink2:#5A4B39; --muted:#9C8A72;
+  --line:#E4D6BE; --line2:#EFE6D4;
+  --accent:#B5512B; --accent2:#C8893A; --green:#3F7256;
+  --shadow:0 1px 2px rgba(74,54,30,.06), 0 8px 28px rgba(74,54,30,.07);
+  --radius:16px;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{
+  font-family:"Manrope",-apple-system,system-ui,sans-serif;
+  color:var(--ink); font-size:15px; line-height:1.45;
+  background:
+    radial-gradient(1200px 600px at 88% -8%, rgba(200,137,58,.18), transparent 60%),
+    radial-gradient(900px 500px at -5% 8%, rgba(63,114,86,.10), transparent 55%),
+    var(--paper);
+  -webkit-font-smoothing:antialiased;
+  font-feature-settings:"tnum" 1,"ss01" 1;
+}
+body::before{ /* faint dot grain */
+  content:""; position:fixed; inset:0; pointer-events:none; z-index:0; opacity:.5;
+  background-image:radial-gradient(rgba(122,90,58,.10) 1px, transparent 1.4px);
+  background-size:22px 22px;
+}
+.wrap{position:relative; z-index:1; max-width:1200px; margin:0 auto; padding:30px 24px 80px}
+
+/* ---------- header ---------- */
+header{position:relative; margin-bottom:22px}
+.kicker{font-size:11px; letter-spacing:.28em; text-transform:uppercase; color:var(--accent); font-weight:700}
+h1{font-family:"Playfair Display",serif; font-weight:800; font-size:clamp(34px,5.4vw,56px);
+   line-height:1.0; margin:.18em 0 .12em; letter-spacing:-.01em}
+h1 em{font-style:italic; color:var(--accent); font-weight:600}
+.sub{color:var(--ink2); font-size:14.5px; max-width:60ch}
+.ring{position:absolute; top:-6px; right:4px; width:92px; height:92px; border-radius:50%;
+  border:9px solid rgba(181,81,43,.16); box-shadow:inset 0 0 0 5px rgba(181,81,43,.06);
+  transform:rotate(-8deg)}
+.ring::after{content:""; position:absolute; right:-30px; top:46px; width:46px; height:46px;
+  border-radius:50%; border:7px solid rgba(200,137,58,.16)}
+
+.stats{display:flex; flex-wrap:wrap; gap:10px; margin-top:18px}
+.stat{background:var(--card); border:1px solid var(--line); border-radius:13px; padding:10px 15px;
+  box-shadow:var(--shadow); min-width:96px}
+.stat b{font-family:"Playfair Display",serif; font-size:25px; font-weight:700; display:block; line-height:1}
+.stat span{font-size:11px; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); font-weight:600}
+
+/* ---------- tabs ---------- */
+.tabs{display:inline-flex; gap:4px; background:var(--card2); border:1px solid var(--line);
+  border-radius:999px; padding:4px; margin:22px 0 6px; box-shadow:var(--shadow)}
+.tab{border:0; background:transparent; font:inherit; font-weight:700; color:var(--ink2);
+  padding:9px 20px; border-radius:999px; cursor:pointer; transition:.18s}
+.tab[aria-selected="true"]{background:var(--ink); color:var(--paper)}
+.tab:hover:not([aria-selected="true"]){color:var(--ink)}
+
+/* ---------- toolbar ---------- */
+.toolbar{display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin:18px 0 14px}
+.nav{display:flex; align-items:center; gap:8px}
+.navbtn{width:40px; height:40px; border-radius:50%; border:1px solid var(--line); background:var(--card);
+  cursor:pointer; font-size:18px; color:var(--ink); display:grid; place-items:center; box-shadow:var(--shadow); transition:.15s}
+.navbtn:hover{border-color:var(--accent); color:var(--accent); transform:translateY(-1px)}
+.navbtn:disabled{opacity:.35; cursor:default; transform:none}
+.weektitle{font-family:"Playfair Display",serif; font-size:24px; font-weight:700; min-width:230px}
+.weektitle small{display:block; font-family:"Manrope"; font-size:11.5px; font-weight:600; letter-spacing:.08em;
+  text-transform:uppercase; color:var(--muted)}
+.today-link{border:0; background:transparent; color:var(--accent); font:inherit; font-weight:700; cursor:pointer; text-decoration:underline; text-underline-offset:3px}
+.spacer{flex:1}
+select.jump{font:inherit; font-weight:600; color:var(--ink); background:var(--card); border:1px solid var(--line);
+  border-radius:10px; padding:9px 12px; cursor:pointer; box-shadow:var(--shadow); max-width:230px}
+
+/* focus chip in toolbar */
+.focusbar{display:none; align-items:center; gap:9px; background:var(--card); border:1px solid var(--line);
+  border-radius:999px; padding:5px 6px 5px 14px; box-shadow:var(--shadow); animation:pop .2s}
+.focusbar.on{display:inline-flex}
+.focusbar .dot{width:11px;height:11px;border-radius:50%}
+.focusbar b{font-weight:800}
+.focusbar .x{border:0; background:var(--paper2); width:24px;height:24px;border-radius:50%; cursor:pointer; color:var(--ink2); font-weight:700; line-height:1}
+.focusbar .x:hover{background:var(--accent); color:#fff}
+
+/* ---------- schedule grid ---------- */
+.board{background:var(--card); border:1px solid var(--line); border-radius:var(--radius);
+  box-shadow:var(--shadow); overflow:hidden}
+table{border-collapse:collapse; width:100%}
+thead .grp th{font-family:"Playfair Display",serif; font-weight:700; font-size:17px; padding:13px 14px 6px;
+  text-align:left; color:var(--ink)}
+thead .grp .locR{color:var(--accent)} thead .grp .locP{color:var(--green)}
+thead .grp .corner{font-family:"Manrope"; font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); font-weight:700}
+thead .roles th{font-size:11px; letter-spacing:.06em; text-transform:uppercase; color:var(--muted);
+  font-weight:700; padding:0 14px 11px; text-align:left; border-bottom:1px solid var(--line)}
+.sep{border-left:2px solid var(--line2)}
+tbody td{padding:9px 14px; border-bottom:1px solid var(--line2); vertical-align:top}
+tbody tr:last-child td{border-bottom:0}
+.daycell{white-space:nowrap}
+.daycell .dow{font-weight:800; font-size:14px}
+.daycell .dt{font-size:11.5px; color:var(--muted); font-weight:600}
+tr.weekend{background:rgba(200,137,58,.055)}
+tr.today{background:rgba(181,81,43,.09)}
+tr.today .daycell{box-shadow:inset 3px 0 0 var(--accent)}
+tr.today .daycell .dow{color:var(--accent)}
+.empty{color:var(--line); font-weight:700}
+tr.noteRow td{background:rgba(63,114,86,.07); padding:7px 14px; font-size:12.5px; color:var(--green); font-weight:600; border-bottom:1px solid var(--line2)}
+tr.noteRow .tag{font-size:10px; letter-spacing:.1em; text-transform:uppercase; opacity:.7; margin-right:7px}
+
+/* chips */
+.chip{display:inline-flex; align-items:baseline; gap:5px; padding:3px 9px; border-radius:8px; margin:2px 4px 2px 0;
+  font-size:13px; font-weight:700; cursor:pointer; transition:transform .12s, box-shadow .12s, opacity .15s;
+  background:var(--cb); color:var(--cf); border:1px solid var(--cd)}
+.chip .ann{font-size:11px; font-weight:600; opacity:.75}
+.chip:hover{transform:translateY(-1px); box-shadow:0 3px 9px rgba(74,54,30,.16)}
+.chip.is-focus{box-shadow:0 0 0 2px var(--c), 0 4px 12px rgba(74,54,30,.22); background:var(--cb2)}
+.focusing .chip:not(.is-focus){opacity:.2}
+.focusing .chip:not(.is-focus):hover{opacity:.55}
+
+/* empty-week notice */
+.notice{padding:42px 24px; text-align:center; color:var(--muted); font-weight:600}
+
+/* ---------- team ---------- */
+.teamnote{display:flex; gap:10px; align-items:flex-start; background:var(--card2); border:1px dashed var(--line);
+  border-radius:13px; padding:12px 15px; margin:6px 0 18px; font-size:13px; color:var(--ink2); max-width:780px}
+.teamnote b{color:var(--ink)}
+.teambar{margin:0 0 18px}
+.ctl{display:flex; flex-direction:column; gap:5px; font-size:10.5px; letter-spacing:.08em;
+  text-transform:uppercase; color:var(--muted); font-weight:700}
+.psummary{font-family:"Playfair Display",serif; font-size:20px; font-weight:700; color:var(--ink)}
+.shiftlist{margin-top:14px; border-top:1px dashed var(--line); padding-top:11px; animation:rise .3s ease both}
+.slhead{font-size:10.5px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); font-weight:700; margin-bottom:8px}
+.mc-legend{display:flex; gap:14px; font-size:10.5px; color:var(--ink2); font-weight:600; margin-bottom:8px}
+.mc-legend i{display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:5px; vertical-align:-1px}
+.mc-wrap{max-height:360px; overflow:auto; padding-right:3px}
+.minical{margin-bottom:12px}
+.mc-title{font-family:"Playfair Display",serif; font-size:15px; font-weight:700; color:var(--ink); margin:2px 0 6px}
+.mc-grid{display:grid; grid-template-columns:repeat(7,1fr); gap:3px}
+.mc-dow{font-size:9px; letter-spacing:.03em; text-transform:uppercase; color:var(--muted); font-weight:700; text-align:center; padding-bottom:1px}
+.mc-cell{aspect-ratio:1/1; min-height:32px; border-radius:7px; background:var(--card2); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px}
+.mc-empty{background:transparent}
+.mc-d{font-size:11px; font-weight:700; color:var(--muted); font-variant-numeric:tabular-nums; line-height:1}
+.mc-on .mc-d{color:#fff}
+.mc-l{font-size:8px; font-weight:800; color:rgba(255,255,255,.92); line-height:1; letter-spacing:.02em}
+.liverow{display:flex; align-items:center; gap:9px; margin-top:14px; font-size:12.5px; color:var(--muted); font-weight:600}
+.livedot{width:9px; height:9px; border-radius:50%; background:var(--muted); flex:none; transition:.3s}
+.liverow:has(.ok) .livedot{background:var(--green)}
+.liverow:has(.warn) .livedot{background:var(--accent)}
+.liverow:has(.loading) .livedot{background:var(--accent2); animation:pulse 1s infinite}
+.refreshbtn{border:1px solid var(--line); background:var(--card); color:var(--ink2); font:inherit;
+  font-weight:700; font-size:12px; padding:5px 12px; border-radius:999px; cursor:pointer; box-shadow:var(--shadow); transition:.15s}
+.refreshbtn:hover{border-color:var(--accent); color:var(--accent); transform:translateY(-1px)}
+@keyframes pulse{50%{opacity:.35}}
+.cards{display:grid; grid-template-columns:repeat(auto-fill,minmax(280px,1fr)); gap:14px}
+.pcard{background:var(--card); border:1px solid var(--line); border-radius:var(--radius); padding:16px 17px;
+  box-shadow:var(--shadow); cursor:pointer; transition:.18s; position:relative; overflow:hidden}
+.pcard::before{content:""; position:absolute; left:0; top:0; bottom:0; width:5px; background:var(--c)}
+.pcard:hover{transform:translateY(-3px); box-shadow:0 14px 32px rgba(74,54,30,.13)}
+.pcard.is-focus{outline:2px solid var(--c); outline-offset:-2px}
+.focusing .pcard:not(.is-focus){opacity:.4}
+.pcard .top{display:flex; align-items:baseline; justify-content:space-between; gap:8px; margin-bottom:12px}
+.pcard .nm{font-family:"Playfair Display",serif; font-size:21px; font-weight:700; display:flex; align-items:center; gap:9px}
+.pcard .nm .dot{width:13px;height:13px;border-radius:50%; background:var(--c)}
+.pcard .tot{text-align:right; line-height:1}
+.pcard .tot b{font-family:"Playfair Display",serif; font-size:27px; font-weight:700; color:var(--c)}
+.pcard .tot span{font-size:10px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); font-weight:700; display:block}
+.bar{height:9px; border-radius:6px; background:var(--line2); display:flex; overflow:hidden; margin:4px 0 6px}
+.bar i{display:block; height:100%}
+.legend2{display:flex; justify-content:space-between; font-size:11px; color:var(--ink2); font-weight:600; margin-bottom:13px}
+.legend2 span b{color:var(--ink)}
+.rolerow{display:flex; gap:7px; margin-bottom:14px}
+.rolepill{flex:1; text-align:center; background:var(--card2); border:1px solid var(--line2); border-radius:9px; padding:6px 4px}
+.rolepill b{display:block; font-size:16px; font-weight:800}
+.rolepill span{font-size:9.5px; letter-spacing:.04em; text-transform:uppercase; color:var(--muted); font-weight:700}
+.heat{display:flex; gap:4px}
+.heat .h{flex:1; text-align:center}
+.heat .cell{height:26px; border-radius:6px; display:grid; place-items:center; font-size:11px; font-weight:800; color:#fff}
+.heat .lab{font-size:9.5px; color:var(--muted); font-weight:700; margin-top:3px; text-transform:uppercase}
+.heat .cap{font-size:10px; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); font-weight:700; margin:2px 0 5px}
+
+footer{margin-top:34px; text-align:center; color:var(--muted); font-size:12px}
+footer b{color:var(--ink2)}
+
+@keyframes pop{from{transform:scale(.96); opacity:0} to{transform:scale(1); opacity:1}}
+@keyframes rise{from{opacity:0; transform:translateY(8px)} to{opacity:1; transform:none}}
+.board, .cards{animation:rise .4s ease both}
+tbody tr{animation:rise .35s ease both}
+
+@media(max-width:720px){
+  .wrap{padding:20px 14px 60px}
+  .ring{display:none}
+  thead .grp th{font-size:14px}
+  .chip{font-size:12px}
+  table{font-size:13px}
+  .weektitle{min-width:0; font-size:20px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="ring" aria-hidden="true"></div>
+    <div class="kicker">Кофейня «Между нами» · Горно-Алтайск</div>
+    <h1>График <em>смен</em></h1>
+    <div class="sub" id="subtitle"></div>
+    <div class="stats" id="stats"></div>
+    <div class="liverow">
+      <span class="livedot"></span>
+      <span class="livestatus" id="livestatus"></span>
+      <button class="refreshbtn" id="refreshBtn">↻ обновить</button>
+    </div>
+  </header>
+
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" data-tab="schedule" aria-selected="true">Расписание</button>
+    <button class="tab" role="tab" data-tab="team" aria-selected="false">Команда</button>
+  </div>
+
+  <!-- SCHEDULE -->
+  <section id="view-schedule">
+    <div class="toolbar">
+      <div class="nav">
+        <button class="navbtn" id="prev" title="Предыдущая неделя">‹</button>
+        <button class="navbtn" id="next" title="Следующая неделя">›</button>
+      </div>
+      <div class="weektitle" id="weektitle"></div>
+      <button class="today-link" id="todayBtn">Сегодня</button>
+      <div class="spacer"></div>
+      <div class="focusbar" id="focusbar">
+        <span class="dot" id="focusdot"></span>
+        <span>только&nbsp;<b id="focusname"></b></span>
+        <button class="x" id="focusclear" title="Сбросить">✕</button>
+      </div>
+      <select class="jump" id="jump"></select>
+    </div>
+    <div class="board" id="board"></div>
+  </section>
+
+  <!-- TEAM -->
+  <section id="view-team" hidden>
+    <div class="teamnote">
+      <span>ℹ️</span>
+      <div>Имена сведены к одному человеку, даже если в таблице писали по-разному:
+      <b>Ёна</b> = Ена/Ёна/Ëна/Ёнка, <b>Милена</b> = Мел, <b>Саша</b> = Александра,
+      <b>Сергей</b> = Серёжа/Сережа, <b>Геля</b> = Ангелина, <b>Алина</b> = «Алина босс».
+      Клик по карточке — подсветить все смены человека в расписании.</div>
+    </div>
+    <div class="toolbar teambar">
+      <label class="ctl">Период<select class="jump" id="periodSel"></select></label>
+      <label class="ctl">Сортировка<select class="jump" id="sortSel"><option value="shifts">по числу смен</option><option value="name">по имени</option></select></label>
+      <div class="spacer"></div>
+      <div class="psummary" id="psummary"></div>
+    </div>
+    <div class="cards" id="cards"></div>
+  </section>
+
+  <footer>График построен из Google-таблицы · <b id="foot"></b> · клик по имени где угодно — фокус на человеке</footer>
+</div>
+
+<script id="rota-data" type="application/json">{"meta":{"first":"15.09.2025","last":"12.07.2026","total_days":334,"filled_days":299,"people":27,"shifts":1211,"cols":[{"key":"R_cash","loc":"Разноторг","role":"Касса"},{"key":"R_s1","loc":"Разноторг","role":"1 смена"},{"key":"R_s2","loc":"Разноторг","role":"2 смена"},{"key":"P_cash","loc":"Площадь","role":"Касса"},{"key":"P_s1","loc":"Площадь","role":"1 смена"},{"key":"P_s2","loc":"Площадь","role":"2 смена"}]},"roster":[{"name":"Ёна","total":211,"color":"#B5512B"},{"name":"Ира","total":179,"color":"#2F7E78"},{"name":"Алина","total":100,"color":"#A8842B"},{"name":"Женя","total":87,"color":"#4A5B9E"},{"name":"Кирилл","total":77,"color":"#3F7256"},{"name":"Максим","total":76,"color":"#97417E"},{"name":"Вера","total":74,"color":"#356A8C"},{"name":"Милена","total":54,"color":"#9C5A2E"},{"name":"Саша","total":51,"color":"#6E4E9E"},{"name":"Иван","total":40,"color":"#B23D5B"},{"name":"Ксю","total":28,"color":"#5B6B57"},{"name":"Софа","total":26,"color":"#2C8C6A"},{"name":"Данил","total":24,"color":"#855397"},{"name":"Юлия","total":24,"color":"#877A2E"},{"name":"Сергей","total":21,"color":"#46639B"},{"name":"Азиз","total":21,"color":"#A24B6E"},{"name":"Катя","total":21,"color":"#7C5A3A"},{"name":"Геля","total":20,"color":"#3A8385"},{"name":"Аурика","total":16,"color":"#6E7B3E"},{"name":"Али","total":16,"color":"#9B5240"},{"name":"Арс","total":12,"color":"#2D7FA0"},{"name":"Астинь","total":11,"color":"#7E4E86"},{"name":"Влад","total":8,"color":"#5E5FA6"},{"name":"Даша","total":7,"color":"#A14A3C"},{"name":"Атхыр","total":3,"color":"#B5512B"},{"name":"Лера","total":3,"color":"#2F7E78"},{"name":"Марина","total":1,"color":"#A8842B"}],"days":[{"date":"15.09.2025","iso":"2025-09-15","dow":0,"slots":{"R_cash":[],"R_s1":[{"n":"Ёна","a":""}],"R_s2":[{"n":"Женя","a":""}],"P_cash":[],"P_s1":[{"n":"Ксю","a":""}],"P_s2":[{"n":"Кирилл","a":""}]},"note":"","filled":true},{"date":"16.09.2025","iso":"2025-09-16","dow":1,"slots":{"R_cash":[],"R_s1":[{"n":"Ксю","a":""}],"R_s2":[{"n":"Астинь","a":""}],"P_cash":[],"P_s1":[{"n":"Ёна","a":""}],"P_s2":[{"n":"Ёна","a":""}]},"note":"","filled":true},{"date":"17.09.2025","iso":"2025-09-17","dow":2,"slots":{"R_cash":[],"R_s1":[{"n":"Софа","a":""}],"R_s2":[{"n":"Кирилл","a":""}],"P_cash":[],"P_s1":[{"n":"Ксю","a":""}],"P_s2":[{"n":"Ёна","a":""}]},"note":"","filled":true},{"date":"18.09.2025","iso":"2025-09-18","dow":3,"slots":{"R_cash":[],"R_s1":[{"n":"Софа","a":""},{"n":"Астинь","a":"с12"}],"R_s2":[{"n":"Астинь","a":""}],"P_cash":[],"P_s1":[{"n":"Ксю","a":""}],"P_s2":[{"n":"Ксю","a":""}]},"note":"","filled":true},{"date":"19.09.2025","iso":"2025-09-19","dow":4,"slots":{"R_cash":[],"R_s1":[{"n":"Вера","a":""}],"R_s2":[{"n":"Вера","a":""},{"n":"Астинь","a":"с 20.00"}],"P_cash":[],"P_s1":[{"n":"Софа","a":""}],"P_s2":[{"n":"Кирилл","a":""}]},"note":"","filled":true},{"date":"20.09.2025","iso":"2025-09-20","dow":5,"slots":{"R_cash":[],"R_s1":[{"n":"Женя","a":""}],"R_s2":[{"n":"Женя","a":""}],"P_cash":[],"P_s1":[{"n":"Астинь","a":""}],"P_s2":[{"n":"Вера","a":""}]},"note":"","filled":true},{"date":"21.09.2025","iso":"2025-09-21","dow":6,"slots":{"R_cash":[],"R_s1":[{"n":"Женя","a":""}],"R_s2":[{"n":"Женя","a":""},{"n":"Астинь","a":"с 18"}],"P_cash":[],"P_s1":[{"n":"Вера","a":""}],"P_s2":[{"n":"Кирилл","a":""}]},"note":"","filled":true},{"date":"22.09.2025","iso":"2025-09-22","dow":0,"slots":{"R_cash":[],"R_s1":[{"n":"Вера","a":""}],"R_s2":[{"n":"Кирилл","a":""}],"P_cash":[],"P_s1":[{"n":"Софа","a":""}],"P_s2":[{"n":"Ксю","a":""}]},"note":"","filled":true},{"date":"23.09.2025","iso":"2025-09-23","dow":1,"slots":{"R_cash":[],"R_s1":[{"n":"Вера","a":""}],"R_s2":[{"n":"Вера","a":""}],"P_cash":[],"P_s1":[{"n":"Ксю","a":""}],"P_s2":[{"n":"Кирилл","a":""}]},"note":"","filled":true},{"date":"24.09.2025","iso":"2025-09-24","dow":2,"slots":{"R_cash":[],"R_s1":[{"n":"Вера","a":""}],"R_s2":[{"n":"Вера","a":""}],"P_cash":[],"P_s1":[{"n":"Ксю","a":""}],"P_s2":[{"n":"Кирилл","a":""}]},"note":"","filled":true},{"date":"25.09.2025","iso":"2025-09-25","dow":3,"slots":{"R_cash":[],"R_s1":[{"n":"Ксю","a":""}],"R_s2":[{"n":"Астинь","a":"с 17.00"}],"P_cash":[],"P_s1":[{"n":"Софа","a":""}],"P_s2":[{"n":"Кирилл","a":""}]},"note":"","filled":true},{"date":"26.09.2025","iso":"2025-09-26","dow":4,"slots":{"R_cash":[],"R_s1":[{"n":"Софа","a":""}],"R_s2":[{"n":"Кирилл","a":""}],"P_cash":[],"P_s1":[{"n":"Ёна","a":""}],"P_s2":[{"n":"Ёна","a":""},{"n":"Астинь","a":"с 20"}]},"note":"","filled":true},{"date":"27.09.2025","iso":"2025-09-27","dow":5,"slots":{"R_cash":[],"R_s1":[{"n":"Астинь","a":""}],"R_s2":[{"n":"Женя","a":""}],"P_cash":[],"P_s1":[{"n":"Ёна","a":""}],"P_s2":[{"n":"Ёна","a":""},{"n":"Астинь","a":"с 19"}]},"note":"","filled":true},{"date":"28.09.2025","iso":"2025-09-28","dow":6,"slots":{"R_cash":[],"R_s1":[{"n":"Женя","a":""}],"R_s2":[{"n":"Женя","a":""}],"P_cash":[],"P_s1":[{"n":"Ёна","a":""}],"P_s2":[{"n":"Ёна","a":""}]},"note":"","filled":true},{"date":"29.09.2025","iso":"2025-09-29","dow":0,"slots":{"R_cash":[],"R_s1":[{"n":"Вера","a":""}],"R_s2":[{"n":"Вера","a":""}],"P_cash":[],"P_s1":[{"n":"Софа","a":""}],"P_s2":[{"n":"Кирилл","a":""}]},"note":"","filled":true},{"date":"30.09.2025","iso":"2025-09-30","dow":1,"slots":{"R_cash":[],"R_s1":[{"n":"Софа","a":""}],"R_s2":[{"n":"Астинь","a":""}],"P_cash":[],"P_s1":[{"n":"Ксю","a":""}],"P_s2":[{"n":"Ёна","a":""},{"n":"Кирилл","a":"с 20"}]},"note":"","filled":true},{"date":"01.10.2025","iso":"2025-10-01","dow":2,"slots":{"R_cash":[],"R_s1":[{"n":"Ёна","a":""}],"R_s2":[{"n":"Кирилл","a":""}],"P_cash":[],"P_s1":[{"n":"Вера","a":""}],"P_s2":[{"n":"Женя","a":""}]},"note":"","filled":true},{"date":"02.10.2025","iso":"2025-10-02","dow":3,"slots":{"R_cash":[],"R_s1":[{"n":"Ёна","a":""}],"R_s2":[{"n":"Кирилл","a":""}],"P_cash":[],"P_s1":[{"n":"Софа","a":""}],"P_s2":[{"n":"Вера","a":""}]},"note":"","filled":true},{"date":"03.10.2025","iso":"2025-10-03","dow":4,"slots":{"R_cash":[],"R_s1":[{"n":"Ёна","a":""}],"R_s2":[{"n":"Женя","a":""}],"P_cash":[],"P_s1":[{"n":"Софа","a":""}],"P_s2":[{"n":"Кирилл","a":""}]},"note":"","filled":true},{"date":"04.10.2025","iso":"2025-10-04","dow":5,"slots":{"R_cash":[],"R_s1":[{"n":"Ксю","a":""},{"n":"Вера","a":""}],"R_s2":[{"n":"Женя","a":""}],"P_cash":[],"P_s1":[{"n":"Ёна","a":""}],"P_s2":[{"n":"Ёна","a":""}]},"note":"","filled":true},{"date":"05.10.2025","iso":"2025-10-05","dow":6,"slots":{"R_cash":[],"R_s1":[{"n":"Вера","a":""}],"R_s2":[{"n":"Вера","a":""}],"P_cash":[],"P_s1":[{"n":"Ёна","a":""}],"P_s2":[{"n":"Женя","a":""}]},"note":"","filled":true},{"date":"06.10.2025","iso":"2025-10-06","dow":0,"slots":{"R_cash":[],"R_s1":[{"n":"Софа","a":"до 12"}],"R_s2":[{"n":"Кирилл","a":""}],"P_cash":[],"P_s1":[{"n":"Ксю","a":""}],"P_s2":[{"n":"Вера","a":""}]},"note":"","filled":true},{"date":"07.10.2025","iso":"2025-10-07","dow":1,"slots":{"R_cash":[],"R_s1":[{"n":"Софа","a":"до 14.00"}],"R_s2":[{"n":"Вера","a":""}],"P_cash":[],"P_s1":[{"n":"Ксю","a":""}],"P_s2":[{"n":"Ксю","a":""}]},"note":"","filled":true},{"date":"08.10.2025","iso":"2025-10-08","dow":2,"slots":{"R_cash":[],"R_s1":[{"n":"Софа","a":"до 12"}],"R_s2":[{"n":"Кирилл","a":""}],"P_cash":[],"P_s1":[{"n":"Ксю","a":""}],"P_s2":[{"n":"Женя","a":""}]},"note":"","filled":true},{"date":"09.10.2025","iso":"2025-10-09","dow":3,"slots":{"R_cash":[],"R_s1":[{"n":"Ёна","a":""}],"R_s2":[{"n":"Женя","a":""}],"P_cash":[],"P_s1":[{"n":"Софа","a":"до 12"}],"P_s2":[{"n":"Кирилл","a":""}]},"note":"","filled":true},{"date":"10.10.2025","iso":"2025-10-10","dow":4,"slots":{"R_cash":[],"R_s1":[{"n":"Ксю","a":"до 12.00"}],"R_s2":[{"n":"Кирилл","a":""}],"P_cash":[],"P_s1":[{"n":"Софа","a":"до 12"},{"n":"Ксю","a":""}],"P_s2":[{"n":"Вера","a":""}]},"note":"","filled":true},{"date":"11.10.2025","iso":"2025-10-11","dow":5,"slots":{"R_cash":[],"R_s1":[{"n":"Женя","a":""}],"R_s2":[{"n":"Женя","a":""}],"P_cash":[],"P_s1":[{"n":"Ёна","a":""}],"P_s2":[{"n":"Ёна","a":""}]},"note":"","filled":true},{"date":"12.10.2025","iso":"2025-10-12","dow":6,"slots":{"R_cash":[],"R_s1":[{"n":"Вера","a":""}],"R_s2":[{"n":"Вера","a":""}],"P_cash":[],"P_s1":[{"n":"Софа","a":""}],"P_s2":[{"n":"Женя","a":""}]},"note":"","filled":true},{"date":"13.10.2025","iso":"2025-10-13","dow":0,"slots":{"R_cash":[],"R_s1":[{"n":"Софа","a":"до 12"}],"R_s2":[{"n":"Кирилл","a":""}],"P_cash":[],"P_s1":[{"n":"Ксю","a":""}],"P_s2":[{"n":"Ёна","a":""}]},"note":"","filled":true},{"date":"14.10.2025","iso":"2025-10-14","dow":1,"slots":{"R_cash":[],"R_s1":[{"n":"Вера","a":""}],"R_s2":[{"n":"Женя","a":""}],"P_cash":[],"P_s1":[{"n":"Ксю","a":""}],"P_s2":[{"n":"Софа","a":"с 18.00"}]},"note":"","filled":true},{"date":"15.10.2025","iso":"2025-10-15","dow":2,"slots":{"R_cash":[],"R_s1":[{"n":"Вера","a":""}],"R_s2":[{"n":"Кирилл","a":""}],"P_cash":[],"P_s1":[{"n":"Алина","a":""}],"P_s2":[{"n":"Ёна","a":""}]},"note":"","filled":true},{"date":"16.10.2025","iso":"2025-10-16","dow":3,"slots":{"R_cash":[],"R_s1":[{"n":"Вера","a":""}],"R_s2":[{"n":"Кирилл","a":""}],"P_cash":[],"P_s1":[{"n":"Софа","a":""}],"P_s2":[{"n":"Ёна","a":""}]},"note":"","filled":true},{"date":"17.10.2025","iso":"2025-10-17","dow":4,"slots":{"R_cash":[],"R_s1":[{"n":"Алина","a":""}],"R_s2":[{"n":"Кирилл","a":""}],"P_cash":[],"P_s1":[{"n":"Софа","a":"до 12"},{"n":"Ксю","a":""}],"P_s2":[{"n":"Женя","a":""}]},"note":"","filled":true},{"date":"18.10.2025","iso":"2025-10-18","dow":5,"slots":{"R_cash":[],"R_s1":[{"n":"Софа","a":""}],"R_s2":[{"n":"Софа","a":""}],"P_cash":[],"P_s1":[{"n":"Ёна","a":""}],"P_s2":[{"n":"Женя","a":""}]},"note":"","filled":true},{"date":"19.10.2025","iso":"2025-10-19","dow":6,"slots":{"R_cash":[],"R_s1":[{"n":"Женя","a":""}],"R_s2":[{"n":"Женя","a":""}],"P_cash":[],"P_s1":[{"n":"Милена","a":""}],"P_s2":[{"n":"Ёна","a":""}]},"note":"","filled":true},{"date":"20.10.2025","iso":"2025-10-20","dow":0,"slots":{"R_cash":[],"R_s1":[{"n":"Вера","a":""}],"R_s2":[{"n":"Кирилл","a":""}],"P_cash":[],"P_s1":[{"n":"Ксю","a":""}],"P_s2":[{"n":"Софа","a":""}]},"note":"","filled":true},{"date":"21.10.2025","iso":"2025-10-21","dow":1,"slots":{"R_cash":[],"R_s1":[{"n":"Милена","a":""}],"R_s2":[{"n":"Милена","a":""}],"P_cash":[],"P_s1":[{"n":"Вера","a":""}],"P_s2":[{"n":"Кирилл","a":""}]},"note":"","filled":true},{"date":"22.10.2025","iso":"2025-10-22","dow":2,"slots":{"R_cash":[],"R_s1":[{"n":"Милена","a":"до 13"}],"R_s2":[{"n":"Кирилл","a":""}],"P_cash":[],"P_s1":[{"n":"Ксю","a":""}],"P_s2":[{"n":"Вера","a":""}]},"note":"","filled":true},{"date":"23.10.2025","iso":"2025-10-23","dow":3,"slots":{"R_cash":[],"R_s1":[{"n":"Софа","a":""}],"R_s2":[{"n":"Кирилл","a":""}],"P_cash":[],"P_s1":[{"n":"Ксю","a":""}],"P_s2":[{"n":"Ёна","a":""}]},"note":"","filled":true},{"date":"24.10.2025","iso":"2025-10-24","dow":4,"slots":{"R_cash":[],"R_s1":[{"n":"Вера","a":""}],"R_s2":[{"n":"Кирилл","a":""}],"P_cash":[],"P_s1":[{"n":"Ксю","a":"до 12"},{"n":"Ёна","a":""}],"P_s2":[{"n":"Ёна","a":"до 18.30"},{"n":"Милена","a":""}]},"note":"","filled":true},{"date":"25.10.2025","iso":"2025-10-25","dow":5,"slots":{"R_cash":[],"R_s1":[{"n":"Женя","a":""}],"R_s2":[{"n":"Женя","a":""}],"P_cash":[],"P_s1":[{"n":"Ёна","a":""}],"P_s2":[{"n":"Ёна","a":""}]},"note":"","filled":true},{"date":"26.10.2025","iso":"2025-10-26","dow":6,"slots":{"R_cash":[],"R_s1":[{"n":"Женя","a":""}],"R_s2":[{"n":"Женя","a":""}],"P_cash":[],"P_s1":[{"n":"Милена","a":""}],"P_s2":[{"n":"Милена","a":""}]},"note":"","filled":true},{"date":"27.10.2025","iso":"2025-10-27","dow":0,"slots":{"R_cash":[{"n":"Сергей","a":""}],"R_s1":[{"n":"Сергей","a":""}],"R_s2":[],"P_cash":[],"P_s1":[{"n":"Ксю","a":""}],"P_s2":[{"n":"Кирилл","a":""}]},"note":"","filled":true},{"date":"28.10.2025","iso":"2025-10-28","dow":1,"slots":{"R_cash":[{"n":"Алина","a":""}],"R_s1":[{"n":"Алина","a":""}],"R_s2":[],"P_cash":[],"P_s1":[{"n":"Ксю","a":""}],"P_s2":[{"n":"Ёна","a":""}]},"note":"","filled":true},{"date":"29.10.2025","iso":"2025-10-29","dow":2,"slots":{"R_cash":[{"n":"Ксю","a":""}],"R_s1":[{"n":"Сергей","a":""}],"R_s2":[],"P_cash":[],"P_s1":[{"n":"Ёна","a":""}],"P_s2":[{"n":"Кирилл","a":""}]},"note":"","filled":true},{"date":"30.10.2025","iso":"2025-10-30","dow":3,"slots":{"R_cash":[{"n":"Алина","a":""}],"R_s1":[{"n":"Алина","a":""}],"R_s2":[],"P_cash":[],"P_s1":[{"n":"Ксю","a":""}],"P_s2":[{"n":"Кирилл","a":""}]},"note":"","filled":true},{"date":"31.10.2025","iso":"2025-10-31","dow":4,"slots":{"R_cash":[{"n":"Алина","a":""}],"R_s1":[{"n":"Кирилл","a":""}],"R_s2":[],"P_cash":[],"P_s1":[{"n":"Ёна","a":""}],"P_s2":[{"n":"Женя","a":""}]},"note":"","filled":true},{"date":"01.11.2025","iso":"2025-11-01","dow":5,"slots":{"R_cash":[{"n":"Женя","a":""}],"R_s1":[{"n":"Женя","a":""}],"R_s2":[],"P_cash":[],"P_s1":[{"n":"Алина","a":""}],"P_s2":[{"n":"Алина","a":""}]},"note":"","filled":true},{"date":"02.11.2025","iso":"2025-11-02","dow":6,"slots":{"R_cash":[{"n":"Женя","a":""}],"R_s1":[{"n":"Женя","a":""}],"R_s2":[],"P_cash":[],"P_s1":[{"n":"Алина","a":""}],"P_s2":[{"n":"Алина","a":""}]},"note":"","filled":true},{"date":"03.11.2025","iso":"2025-11-03","dow":0,"slots":{"R_cash":[],"R_s1":[{"n":"Сергей","a":""}],"R_s2":[{"n":"Женя","a":""}],"P_cash":[],"P_s1":[{"n":"Ёна","a":""}],"P_s2":[{"n":"Милена","a":""}]},"note":"","filled":true},{"date":"04.11.2025","iso":"2025-11-04","dow":1,"slots":{"R_cash":[],"R_s1":[{"n":"Женя","a":""}],"R_s2":[{"n":"Женя","a":""}],"P_cash":[],"P_s1":[{"n":"Милена","a":""}],"P_s2":[{"n":"Милена","a":""}]},"note":"","filled":true},{"date":"05.11.2025","iso":"2025-11-05","dow":2,"slots":{"R_cash":[],"R_s1":[{"n":"Алина","a":""}],"R_s2":[{"n":"Алина","a":""}],"P_cash":[],"P_s1":[{"n":"Ёна","a":""}],"P_s2":[{"n":"Сергей","a":""}]},"note":"","filled":true},{"date":"06.11.2025","iso":"2025-11-06","dow":3,"slots":{"R_cash":[],"R_s1":[{"n":"Алина","a":""}],"R_s2":[{"n":"Алина","a":""}],"P_cash":[],"P_s1":[{"n":"Сергей","a":""}],"P_s2":[{"n":"Сергей","a":""}]},"note":"","filled":true},{"date":"07.11.2025","iso":"2025-11-07","dow":4,"slots":{"R_cash":[],"R_s1":[{"n":"Алина","a":""}],"R_s2":[{"n":"Алина","a":""}],"P_cash":[],"P_s1":[{"n":"Сергей","a":""}],"P_s2":[{"n":"Ёна","a":""}]},"note":"","filled":true},{"date":"08.11.2025","iso":"2025-11-08","dow":5,"slots":{"R_cash":[],"R_s1":[{"n":"Женя","a":""}],"R_s2":[{"n":"Женя","a":""}],"P_cash":[],"P_s1":[{"n":"Софа","a":""}],"P_s2":[{"n":"Сергей","a":""}]},"note":"","filled":true},{"date":"09.11.2025","iso":"2025-11-09","dow":6,"slots":{"R_cash":[],"R_s1":[{"n":"Женя","a":""}],"R_s2":[{"n":"Женя","a":""}],"P_cash":[],"P_s1":[{"n":"Милена","a":""}],"P_s2":[{"n":"Ёна","a":""}]},"note":"","filled":true},{"date":"10.11.2025","iso":"2025-11-10","dow":0,"slots":{"R_cash":[],"R_s1":[{"n":"Аурика","a":""}],"R_s2":[{"n":"Кирилл","a":""}],"P_cash":[],"P_s1":[{"n":"Сергей","a":"до 16:30"}],"P_s2":[{"n":"Алина","a":""}]},"note":"","filled":true},{"date":"11.11.2025","iso":"2025-11-11","dow":1,"slots":{"R_cash":[],"R_s1":[{"n":"Аурика","a":""}],"R_s2":[{"n":"Ёна","a":""}],"P_cash":[],"P_s1":[{"n":"Милена","a":""}],"P_s2":[{"n":"Милена","a":""}]},"note":"","filled":true},{"date":"12.11.2025","iso":"2025-11-12","dow":2,"slots":{"R_cash":[],"R_s1":[{"n":"Алина","a":""}],"R_s2":[{"n":"Женя","a":""}],"P_cash":[],"P_s1":[{"n":"Аурика","a":""}],"P_s2":[{"n":"Ёна","a":""}]},"note":"","filled":true},{"date":"13.11.2025","iso":"2025-11-13","dow":3,"slots":{"R_cash":[],"R_s1":[{"n":"Алина","a":""}],"R_s2":[{"n":"Кирилл","a":""}],"P_cash":[],"P_s1":[{"n":"Милена","a":"до 13:00"},{"n":"Сергей","a":""}],"P_s2":[{"n":"Ёна","a":""}]},"note":"","filled":true},{"date":"14.11.2025","iso":"2025-11-14","dow":4,"slots":{"R_cash":[],"R_s1":[{"n":"Аурика","a":""}],"R_s2":[{"n":"Кирилл","a":""}],"P_cash":[],"P_s1":[{"n":"Милена","a":""}],"P_s2":[{"n":"Милена","a":""}]},"note":"","filled":true},{"date":"15.11.2025","iso":"2025-11-15","dow":5,"slots":{"R_cash":[],"R_s1":[{"n":"Женя","a":""}],"R_s2":[{"n":"Женя","a":""}],"P_cash":[],"P_s1":[{"n":"Милена","a":""}],"P_s2":[{"n":"Милена","a":""}]},"note":"","filled":true},{"date":"16.11.2025","iso":"2025-11-16","dow":6,"slots":{"R_cash":[],"R_s1":[{"n":"Женя","a":""}],"R_s2":[{"n":"Аурика","a":""}],"P_cash":[],"P_s1":[{"n":"Ёна","a":""}],"P_s2":[{"n":"Ёна","a":""}]},"note":"","filled":true},{"date":"17.11.2025","iso":"2025-11-17","dow":0,"slots":{"R_cash":[],"R_s1":[{"n":"Аурика","a":"до 12:30"},{"n":"Софа","a":"до 13:00"},{"n":"Марина","a":"до 13:30"}],"R_s2":[{"n":"Аурика","a":""}],"P_cash":[],"P_s1":[{"n":"Алина","a":""}],"P_s2":[{"n":"Милена","a":""}]},"note":"","filled":true},{"date":"18.11.2025","iso":"2025-11-18","dow":1,"slots":{"R_cash":[],"R_s1":[{"n":"Аурика","a":""}],"R_s2":[{"n":"Аурика","a":""}],"P_cash":[],"P_s1":[{"n":"Алина","a":""}],"P_s2":[{"n":"Милена","a":""}]},"note":"","filled":true},{"date":"19.11.2025","iso":"2025-11-19","dow":2,"slots":{"R_cash":[],"R_s1":[{"n":"Аурика","a":""}],"R_s2":[{"n":"Алина","a":""}],"P_cash":[],"P_s1":[{"n":"Ёна","a":""}],"P_s2":[{"n":"Милена","a":""}]},"note":"","filled":true},{"date":"20.11.2025","iso":"2025-11-20","dow":3,"slots":{"R_cash":[],"R_s1":[{"n":"Алина","a":""}],"R_s2":[{"n":"Кирилл","a":""}],"P_cash":[],"P_s1":[{"n":"Аурика","a":""}],"P_s2":[{"n":"Милена","a":""}]},"note":"","filled":true},{"date":"21.11.2025","iso":"2025-11-21","dow":4,"slots":{"R_cash":[],"R_s1":[{"n":"Аурика","a":""}],"R_s2":[{"n":"Женя","a":""}],"P_cash":[],"P_s1":[{"n":"Ёна","a":""}],"P_s2":[{"n":"Кирилл","a":""}]},"note":"","filled":true},{"date":"22.11.2025","iso":"2025-11-22","dow":5,"slots":{"R_cash":[],"R_s1":[{"n":"Ира","a":""}],"R_s2":[{"n":"Ира","a":""}],"P_cash":[],"P_s1":[{"n":"Алина","a":""}],"P_s2":[{"n":"Ёна","a":""}]},"note":"","filled":true},{"date":"23.11.2025","iso":"2025-11-23","dow":6,"slots":{"R_cash":[],"R_s1":[{"n":"Женя","a":""}],"R_s2":[{"n":"Женя","a":""}],"P_cash":[],"P_s1":[{"n":"Ёна","a":""}],"P_s2":[{"n":"Кирилл","a":""}]},"note":"","filled":true},{"date":"24.11.2025","iso":"2025-11-24","dow":0,"slots":{"R_cash":[],"R_s1":[{"n":"Аурика","a":""}],"R_s2":[{"n":"Кирилл","a":""}],"P_cash":[],"P_s1":[{"n":"Ёна","a":""}],"P_s2":[{"n":"Милена","a":""}]},"note":"","filled":true},{"date":"25.11.2025","iso":"2025-11-25","dow":1,"slots":{"R_cash":[],"R_s1":[{"n":"Саша","a":""}],"R_s2":[{"n":"Аурика","a":""}],"P_cash":[],"P_s1":[{"n":"Ира","a":""}],"P_s2":[{"n":"Милена","a":""}]},"note":"","filled":true},{"date":"26.11.2025","iso":"2025-11-26","dow":2,"slots":{"R_cash":[],"R_s1":[{"n":"Ёна","a":""}],"R_s2":[{"n":"Женя","a":""}],"P_cash":[],"P_s1":[{"n":"Саша","a":""}],"P_s2":[{"n":"Милена","a":""}]},"note":"","filled":true},{"date":"27.11.2025","iso":"2025-11-27","dow":3,"slots":{"R_cash":[],"R_s1":[{"n":"Ира","a":""}],"R_s2":[{"n":"Аурика","a":""}],"P_cash":[],"P_s1":[{"n":"Саша","a":""}],"P_s2":[{"n":"Милена","a":""}]},"note":"","filled":true},{"date":"28.11.2025","iso":"2025-11-28","dow":4,"slots":{"R_cash":[],"R_s1":[{"n":"Аурика","a":""}],"R_s2":[{"n":"Женя","a":""}],"P_cash":[],"P_s1":[{"n":"Ёна","a":""}],"P_s2":[{"n":"Ёна","a":""}]},"note":"","filled":true},{"date":"29.11.2025","iso":"2025-11-29","dow":5,"slots":{"R_cash":[],"R_s1":[{"n":"Женя","a":""}],"R_s2":[{"n":"Кирилл","a":""}],"P_cash":[],"P_s1":[{"n":"Ира","a":""}],"P_s2":[{"n":"Ира","a":""}]},"note":"","filled":true},{"date":"30.11.2025","iso":"2025-11-30","dow":6,"slots":{"R_cash":[],"R_s1":[{"n":"Ёна","a":""}],"R_s2":[{"n":"Женя","a":""}],"P_cash":[],"P_s1":[{"n":"Милена","a":""}],"P_s2":[{"n":"Кирилл","a":""}]},"note":"","filled":true},{"date":"01.12.2025","iso":"2025-12-01","dow":0,"slots":{"R_cash":[],"R_s1":[{"n":"Саша","a":""}],"R_s2":[{"n":"Саша","a":""}],"P_cash":[],"P_s1":[{"n":"Ира","a":""}],"P_s2":[{"n":"Кирилл","a":""}]},"note":"","filled":true},{"date":"02.12.2025","iso":"2025-12-02","dow":1,"slots":{"R_cash":[],"R_s1":[{"n":"Ёна","a":""}],"R_s2":[{"n":"Сергей","a":""}],"P_cash":[],"P_s1":[{"n":"Саша","a":""}],"P_s2":[{"n":"Саша","a":""}]},"note":"","filled":true},{"date":"03.12.2025","iso":"2025-12-03","dow":2,"slots":{"R_cash":[],"R_s1":[{"n":"Саша","a":""}],"R_s2":[{"n":"Кирилл","a":""}],"P_cash":[],"P_s1":[{"n":"Милена","a":""}],"P_s2":[{"n":"Милена","a":""}]},"note":"","filled":true},{"date":"04.12.2025","iso":"2025-12-04","dow":3,"slots":{"R_cash":[],"R_s1":[{"n":"Ёна","a":""}],"R_s2":[{"n":"Кирилл","a":""}],"P_cash":[],"P_s1":[{"n":"Сергей","a":""}],"P_s2":[{"n":"Ира","a":""}]},"note":"","filled":true},{"date":"05.12.2025","iso":"2025-12-05","dow":4,"slots":{"R_cash":[],"R_s1":[{"n":"Ёна","a":""}],"R_s2":[{"n":"Кирилл","a":""}],"P_cash":[],"P_s1":[{"n":"Ира","a":""}],"P_s2":[{"n":"Ира","a":""}]},"note":"","filled":true},{"date":"06.12.2025","iso":"2025-12-06","dow":5,"slots":{"R_cash":[],"R_s1":[{"n":"Женя","a":""}],"R_s2":[{"n":"Ира","a":""}],"P_cash":[],"P_s1":[{"n":"Милена","a":""}],"P_s2":[{"n":"Милена","a":""}]},"note":"","filled":true},{"date":"07.12.2025","iso":"2025-12-07","dow":6,"slots":{"R_cash":[],"R_s1":[{"n":"Женя","a":""}],"R_s2":[{"n":"Женя","a":""}],"P_cash":[],"P_s1":[{"n":"Саша","a":""}],"P_s2":[{"n":"Саша","a":""}]},"note":"","filled":true},{"date":"08.12.2025","iso":"2025-12-08","dow":0,"slots":{"R_cash":[],"R_s1":[{"n":"Кирилл","a":""}],"R_s2":[{"n":"Сергей","a":""}],"P_cash":[],"P_s1":[{"n":"Саша","a":""}],"P_s2":[{"n":"Саша","a":""}]},"note":"","filled":true},{"date":"09.12.2025","iso":"2025-12-09","dow":1,"slots":{"R_cash":[],"R_s1":[{"n":"Кирилл","a":""}],"R_s2":[{"n":"Сергей","a":""}],"P_cash":[],"P_s1":[{"n":"Сергей","a":"до 10:00"},{"n":"Милена","a":""}],"P_s2":[{"n":"Ёна","a":""}]},"note":"","filled":true},{"date":"10.12.2025","iso":"2025-12-10","dow":2,"slots":{"R_cash":[],"R_s1":[{"n":"Кирилл","a":""}],"R_s2":[{"n":"Женя","a":""}],"P_cash":[],"P_s1":[{"n":"Милена","a":""}],"P_s2":[{"n":"Ёна","a":""}]},"note":"","filled":true},{"date":"11.12.2025","iso":"2025-12-11","dow":3,"slots":{"R_cash":[],"R_s1":[{"n":"Кирилл","a":""}],"R_s2":[{"n":"Ёна","a":""}],"P_cash":[],"P_s1":[{"n":"Милена","a":""}],"P_s2":[{"n":"Сергей","a":""}]},"note":"","filled":true},{"date":"12.12.2025","iso":"2025-12-12","dow":4,"slots":{"R_cash":[],"R_s1":[{"n":"Сергей","a":""}],"R_s2":[{"n":"Ёна","a":""}],"P_cash":[],"P_s1":[{"n":"Милена","a":""}],"P_s2":[{"n":"Милена","a":""}]},"note":"","filled":true},{"date":"13.12.2025","iso":"2025-12-13","dow":5,"slots":{"R_cash":[],"R_s1":[{"n":"Женя","a":""}],"R_s2":[{"n":"Женя","a":""}],"P_cash":[],"P_s1":[{"n":"Ёна","a":""}],"P_s2":[{"n":"Ира","a":""}]},"note":"","filled":true},{"date":"14.12.2025","iso":"2025-12-14","dow":6,"slots":{"R_cash":[],"R_s1":[{"n":"Женя","a":""}],"R_s2":[{"n":"Милена","a":""}],"P_cash":[],"P_s1":[{"n":"Ира","a":""}],"P_s2":[{"n":"Ира","a":""}]},"note":"","filled":true},{"date":"15.12.2025","iso":"2025-12-15","dow":0,"slots":{"R_cash":[],"R_s1":[{"n":"Ира","a":""}],"R_s2":[{"n":"Ира","a":""}],"P_cash":[],"P_s1":[{"n":"Саша","a":""}],"P_s2":[{"n":"Саша","a":""}]},"note":"","filled":true},{"date":"16.12.2025","iso":"2025-12-16","dow":1,"slots":{"R_cash":[],"R_s1":[{"n":"Ира","a":""}],"R_s2":[{"n":"Ира","a":""}],"P_cash":[],"P_s1":[{"n":"Ёна","a":""}],"P_s2":[{"n":"Ёна","a":""}]},"note":"","filled":true},{"date":"17.12.2025","iso":"2025-12-17","dow":2,"slots":{"R_cash":[],"R_s1":[{"n":"Кирилл","a":""}],"R_s2":[{"n":"Женя","a":""}],"P_cash":[],"P_s1":[{"n":"Милена","a":""}],"P_s2":[{"n":"Милена","a":""}]},"note":"","filled":true},{"date":"18.12.2025","iso":"2025-12-18","dow":3,"slots":{"R_cash":[],"R_s1":[{"n":"Кирилл","a":""}],"R_s2":[{"n":"Ира","a":""}],"P_cash":[],"P_s1":[{"n":"Ёна","a":""}],"P_s2":[{"n":"Ёна","a":""}]},"note":"","filled":true},{"date":"19.12.2025","iso":"2025-12-19","dow":4,"slots":{"R_cash":[],"R_s1":[{"n":"Кирилл","a":""}],"R_s2":[{"n":"Ёна","a":""}],"P_cash":[],"P_s1":[{"n":"Саша","a":""}],"P_s2":[{"n":"Саша","a":""}]},"note":"","filled":true},{"date":"20.12.2025","iso":"2025-12-20","dow":5,"slots":{"R_cash":[],"R_s1":[{"n":"Женя","a":""}],"R_s2":[{"n":"Ира","a":""}],"P_cash":[],"P_s1":[{"n":"Кирилл","a":""}],"P_s2":[{"n":"Саша","a":""}]},"note":"","filled":true},{"date":"21.12.2025","iso":"2025-12-21","dow":6,"slots":{"R_cash":[],"R_s1":[{"n":"Милена","a":""}],"R_s2":[{"n":"Милена","a":""}],"P_cash":[],"P_s1":[{"n":"Саша","a":""}],"P_s2":[{"n":"Саша","a":""}]},"note":"","filled":true},{"date":"22.12.2025","iso":"2025-12-22","dow":0,"slots":{"R_cash":[],"R_s1":[{"n":"Кирилл","a":""}],"R_s2":[{"n":"Ира","a":""}],"P_cash":[],"P_s1":[{"n":"Сергей","a":""}],"P_s2":[{"n":"Ёна","a":""}]},"note":"","filled":true},{"date":"23.12.2025","iso":"2025-12-23","dow":1,"slots":{"R_cash":[],"R_s1":[{"n":"Кирилл","a":""}],"R_s2":[{"n":"Ира","a":""}],"P_cash":[],"P_s1":[{"n":"Сергей","a":""}],"P_s2":[{"n":"Милена","a":""}]},"note":"","filled":true},{"date":"24.12.2025","iso":"2025-12-24","dow":2,"slots":{"R_cash":[],"R_s1":[{"n":"Ира","a":""}],"R_s2":[{"n":"Ира","a":""}],"P_cash":[],"P_s1":[{"n":"Кирилл","a":""}],"P_s2":[{"n":"Ёна","a":""}]},"note":"","filled":true},{"date":"25.12.2025","iso":"2025-12-25","dow":3,"slots":{"R_cash":[],"R_s1":[{"n":"Кирилл","a":""}],"R_s2":[{"n":"Ира","a":""}],"P_cash":[],"P_s1":[{"n":"Саша","a":""}],"P_s2":[{"n":"Милена","a":""}]},"note":"","filled":true},{"date":"26.12.2025","iso":"2025-12-26","dow":4,"slots":{"R_cash":[],"R_s1":[{"n":"Ёна","a":""}],"R_s2":[{"n":"Кирилл","a":""}],"P_cash":[],"P_s1":[{"n":"Саша","a":""}],"P_s2":[{"n":"Милена","a":""}]},"note":"","filled":true},{"date":"27.12.2025","iso":"2025-12-27","dow":5,"slots":{"R_cash":[],"R_s1":[{"n":"Ёна","a":""}],"R_s2":[{"n":"Женя","a":""}],"P_cash":[],"P_s1":[{"n":"Саша","a":""}],"P_s2":[{"n":"Ира","a":""}]},"note":"","filled":true},{"date":"28.12.2025","iso":"2025-12-28","dow":6,"slots":{"R_cash":[],"R_s1":[{"n":"Женя","a":""}],"R_s2":[{"n":"Женя","a":""}],"P_cash":[],"P_s1":[{"n":"Ира","a":""}],"P_s2":[{"n":"Милена","a":""}]},"note":"","filled":true},{"date":"29.12.2025","iso":"2025-12-29","dow":0,"slots":{"R_cash":[],"R_s1":[{"n":"Женя","a":""}],"R_s2":[{"n":"Женя","a":""}],"P_cash":[],"P_s1":[{"n":"Ёна","a":""}],"P_s2":[{"n":"Ёна","a":""}]},"note":"","filled":true},{"date":"30.12.2025","iso":"2025-12-30","dow":1,"slots":{"R_cash":[],"R_s1":[{"n":"Кирилл","a":""}],"R_s2":[{"n":"Ира","a":""}],"P_cash":[],"P_s1":[{"n":"Милена","a":""}],"P_s2":[{"n":"Милена","a":""}]},"note":"","filled":true},{"date":"31.12.2025","iso":"2025-12-31","dow":2,"slots":{"R_cash":[],"R_s1":[{"n":"Кирилл","a":""}],"R_s2":[{"n":"Ира","a":""}],"P_cash":[],"P_s1":[{"n":"Ёна","a":""}],"P_s2":[{"n":"Милена","a":""}]},"note":"","filled":true},{"date":"01.01.2026","iso":"2026-01-01","dow":3,"slots":{"R_cash":[],"R_s1":[{"n":"Ира","a":""}],"R_s2":[{"n":"Ира","a":""}],"P_cash":[],"P_s1":[{"n":"Милена","a":""}],"P_s2":[{"n":"Милена","a":""}]},"note":"","filled":true},{"date":"02.01.2026","iso":"2026-01-02","dow":4,"slots":{"R_cash":[],"R_s1":[{"n":"Женя","a":""}],"R_s2":[{"n":"Ира","a":""}],"P_cash":[],"P_s1":[{"n":"Кирилл","a":""}],"P_s2":[{"n":"Ёна","a":""}]},"note":"","filled":true},{"date":"03.01.2026","iso":"2026-01-03","dow":5,"slots":{"R_cash":[],"R_s1":[{"n":"Женя","a":""}],"R_s2":[{"n":"Ира","a":""}],"P_cash":[],"P_s1":[{"n":"Кирилл","a":""}],"P_s2":[{"n":"Ёна","a":""}]},"note":"","filled":true},{"date":"04.01.2026","iso":"2026-01-04","dow":6,"slots":{"R_cash":[],"R_s1":[{"n":"Женя","a":""}],"R_s2":[{"n":"Ира","a":""}],"P_cash":[],"P_s1":[{"n":"Ёна","a":""}],"P_s2":[{"n":"Ёна","a":""}]},"note":"","filled":true},{"date":"05.01.2026","iso":"2026-01-05","dow":0,"slots":{"R_cash":[],"R_s1":[{"n":"Женя","a":""}],"R_s2":[{"n":"Ира","a":""}],"P_cash":[],"P_s1":[{"n":"Кирилл","a":""}],"P_s2":[{"n":"Ёна","a":""}]},"note":"","filled":true},{"date":"06.01.2026","iso":"2026-01-06","dow":1,"slots":{"R_cash":[],"R_s1":[{"n":"Кирилл","a":""}],"R_s2":[{"n":"Женя","a":""}],"P_cash":[],"P_s1":[{"n":"Саша","a":""}],"P_s2":[{"n":"Ёна","a":""}]},"note":"","filled":true},{"date":"07.01.2026","iso":"2026-01-07","dow":2,"slots":{"R_cash":[],"R_s1":[{"n":"Ира","a":""}],"R_s2":[{"n":"Ира","a":""}],"P_cash":[],"P_s1":[{"n":"Саша","a":""}],"P_s2":[{"n":"Ёна","a":""}]},"note":"","filled":true},{"date":"08.01.2026","iso":"2026-01-08","dow":3,"slots":{"R_cash":[],"R_s1":[{"n":"Кирилл","a":""}],"R_s2":[{"n":"Ира","a":""}],"P_cash":[],"P_s1":[{"n":"Саша","a":""}],"P_s2":[{"n":"Ёна","a":""}]},"note":"","filled":true},{"date":"09.01.2026","iso":"2026-01-09","dow":4,"slots":{"R_cash":[],"R_s1":[{"n":"Кирилл","a":""}],"R_s2":[{"n":"Ёна","a":""}],"P_cash":[],"P_s1":[{"n":"Милена","a":""}],"P_s2":[{"n":"Милена","a":""}]},"note":"","filled":true},{"date":"10.01.2026","iso":"2026-01-10","dow":5,"slots":{"R_cash":[],"R_s1":[{"n":"Кирилл","a":""}],"R_s2":[{"n":"Ира","a":""}],"P_cash":[],"P_s1":[{"n":"Женя","a":""}],"P_s2":[{"n":"Ёна","a":""}]},"note":"","filled":true},{"date":"11.01.2026","iso":"2026-01-11","dow":6,"slots":{"R_cash":[],"R_s1":[{"n":"Женя","a":""}],"R_s2":[{"n":"Женя","a":""}],"P_cash":[],"P_s1":[{"n":"Милена","a":""}],"P_s2":[{"n":"Милена","a":""}]},"note":"","filled":true},{"date":"12.01.2026","iso":"2026-01-12","dow":0,"slots":{"R_cash":[],"R_s1":[{"n":"Кирилл","a":""}],"R_s2":[{"n":"Женя","a":""}],"P_cash":[],"P_s1":[{"n":"Саша","a":""}],"P_s2":[{"n":"Ёна","a":""}]},"note":"","filled":true},{"date":"13.01.2026","iso":"2026-01-13","dow":1,"slots":{"R_cash":[],"R_s1":[{"n":"Женя","a":""}],"R_s2":[{"n":"Женя","a":""}],"P_cash":[],"P_s1":[{"n":"Кирилл","a":""}],"P_s2":[{"n":"Ира","a":""}]},"note":"","filled":true},{"date":"14.01.2026","iso":"2026-01-14","dow":2,"slots":{"R_cash":[],"R_s1":[{"n":"Кирилл","a":""}],"R_s2":[{"n":"Ира","a":""}],"P_cash":[],"P_s1":[{"n":"Саша","a":""}],"P_s2":[{"n":"Саша","a":""}]},"note":"","filled":true},{"date":"15.01.2026","iso":"2026-01-15","dow":3,"slots":{"R_cash":[],"R_s1":[{"n":"Ира","a":""}],"R_s2":[{"n":"Ира","a":""}],"P_cash":[],"P_s1":[{"n":"Кирилл","a":""}],"P_s2":[{"n":"Ёна","a":""}]},"note":"","filled":true},{"date":"16.01.2026","iso":"2026-01-16","dow":4,"slots":{"R_cash":[],"R_s1":[{"n":"Ира","a":""}],"R_s2":[{"n":"Ира","a":""}],"P_cash":[],"P_s1":[{"n":"Кирилл","a":""}],"P_s2":[{"n":"Ёна","a":""}]},"note":"","filled":true},{"date":"17.01.2026","iso":"2026-01-17","dow":5,"slots":{"R_cash":[],"R_s1":[{"n":"Женя","a":""}],"R_s2":[{"n":"Женя","a":""}],"P_cash":[],"P_s1":[{"n":"Ира","a":""}],"P_s2":[{"n":"Ира","a":""}]},"note":"","filled":true},{"date":"18.01.2026","iso":"2026-01-18","dow":6,"slots":{"R_cash":[],"R_s1":[{"n":"Женя","a":""}],"R_s2":[{"n":"Ира","a":""}],"P_cash":[],"P_s1":[{"n":"Саша","a":""}],"P_s2":[{"n":"Ёна","a":""}]},"note":"","filled":true},{"date":"19.01.2026","iso":"2026-01-19","dow":0,"slots":{"R_cash":[],"R_s1":[{"n":"Саша","a":""}],"R_s2":[{"n":"Саша","a":""}],"P_cash":[],"P_s1":[{"n":"Кирилл","a":""}],"P_s2":[{"n":"Ира","a":""}]},"note":"","filled":true},{"date":"20.01.2026","iso":"2026-01-20","dow":1,"slots":{"R_cash":[],"R_s1":[{"n":"Саша","a":""}],"R_s2":[{"n":"Ёна","a":""}],"P_cash":[],"P_s1":[{"n":"Кирилл","a":""}],"P_s2":[{"n":"Ира","a":""}]},"note":"","filled":true},{"date":"21.01.2026","iso":"2026-01-21","dow":2,"slots":{"R_cash":[],"R_s1":[{"n":"Ира","a":""}],"R_s2":[{"n":"Ира","a":""}],"P_cash":[],"P_s1":[{"n":"Кирилл","a":""}],"P_s2":[{"n":"Женя","a":""}]},"note":"","filled":true},{"date":"22.01.2026","iso":"2026-01-22","dow":3,"slots":{"R_cash":[],"R_s1":[{"n":"Кирилл","a":""}],"R_s2":[{"n":"Ира","a":""}],"P_cash":[],"P_s1":[{"n":"Ёна","a":""}],"P_s2":[{"n":"Ёна","a":""}]},"note":"","filled":true},{"date":"23.01.2026","iso":"2026-01-23","dow":4,"slots":{"R_cash":[],"R_s1":[{"n":"Ира","a":""}],"R_s2":[{"n":"Ира","a":""}],"P_cash":[],"P_s1":[{"n":"Кирилл","a":""}],"P_s2":[{"n":"Ёна","a":""}]},"note":"","filled":true},{"date":"24.01.2026","iso":"2026-01-24","dow":5,"slots":{"R_cash":[],"R_s1":[{"n":"Женя","a":""}],"R_s2":[{"n":"Женя","a":""}],"P_cash":[],"P_s1":[{"n":"Кирилл","a":""}],"P_s2":[{"n":"Ёна","a":""}]},"note":"","filled":true},{"date":"25.01.2026","iso":"2026-01-25","dow":6,"slots":{"R_cash":[],"R_s1":[{"n":"Саша","a":""}],"R_s2":[{"n":"Саша","a":""}],"P_cash":[],"P_s1":[{"n":"Женя","a":""}],"P_s2":[{"n":"Ира","a":""}]},"note":"","filled":true},{"date":"26.01.2026","iso":"2026-01-26","dow":0,"slots":{"R_cash":[],"R_s1":[{"n":"Иван","a":""}],"R_s2":[{"n":"Ира","a":""}],"P_cash":[],"P_s1":[{"n":"Ёна","a":""}],"P_s2":[{"n":"Ёна","a":""}]},"note":"","filled":true},{"date":"27.01.2026","iso":"2026-01-27","dow":1,"slots":{"R_cash":[],"R_s1":[{"n":"Иван","a":""}],"R_s2":[{"n":"Иван","a":""}],"P_cash":[],"P_s1":[{"n":"Ёна","a":""}],"P_s2":[{"n":"Ёна","a":""}]},"note":"","filled":true},{"date":"28.01.2026","iso":"2026-01-28","dow":2,"slots":{"R_cash":[],"R_s1":[{"n":"Иван","a":""}],"R_s2":[{"n":"Иван","a":""}],"P_cash":[],"P_s1":[{"n":"Ира","a":""}],"P_s2":[{"n":"Женя","a":""}]},"note":"","filled":true},{"date":"29.01.2026","iso":"2026-01-29","dow":3,"slots":{"R_cash":[],"R_s1":[{"n":"Иван","a":""}],"R_s2":[{"n":"Женя","a":""}],"P_cash":[],"P_s1":[{"n":"Ира","a":""}],"P_s2":[{"n":"Ира","a":""}]},"note":"","filled":true},{"date":"30.01.2026","iso":"2026-01-30","dow":4,"slots":{"R_cash":[],"R_s1":[{"n":"Саша","a":""}],"R_s2":[{"n":"Женя","a":""}],"P_cash":[],"P_s1":[{"n":"Иван","a":""}],"P_s2":[{"n":"Ира","a":""}]},"note":"","filled":true},{"date":"31.01.2026","iso":"2026-01-31","dow":5,"slots":{"R_cash":[],"R_s1":[{"n":"Женя","a":""}],"R_s2":[{"n":"Ира","a":""}],"P_cash":[],"P_s1":[{"n":"Саша","a":""}],"P_s2":[{"n":"Саша","a":""}]},"note":"","filled":true},{"date":"01.02.2026","iso":"2026-02-01","dow":6,"slots":{"R_cash":[],"R_s1":[{"n":"Женя","a":""}],"R_s2":[{"n":"Женя","a":""}],"P_cash":[],"P_s1":[{"n":"Ёна","a":""}],"P_s2":[{"n":"Ёна","a":""}]},"note":"","filled":true},{"date":"02.02.2026","iso":"2026-02-02","dow":0,"slots":{"R_cash":[],"R_s1":[{"n":"Иван","a":""}],"R_s2":[{"n":"Ира","a":""}],"P_cash":[],"P_s1":[{"n":"Азиз","a":""}],"P_s2":[{"n":"Ёна","a":""}]},"note":"","filled":true},{"date":"03.02.2026","iso":"2026-02-03","dow":1,"slots":{"R_cash":[],"R_s1":[{"n":"Иван","a":""}],"R_s2":[{"n":"Ира","a":""}],"P_cash":[],"P_s1":[{"n":"Алина","a":""}],"P_s2":[{"n":"Ёна","a":""}]},"note":"","filled":true},{"date":"04.02.2026","iso":"2026-02-04","dow":2,"slots":{"R_cash":[],"R_s1":[{"n":"Иван","a":""}],"R_s2":[{"n":"Иван","a":""}],"P_cash":[],"P_s1":[{"n":"Алина","a":""}],"P_s2":[{"n":"Ёна","a":""}]},"note":"","filled":true},{"date":"05.02.2026","iso":"2026-02-05","dow":3,"slots":{"R_cash":[],"R_s1":[{"n":"Иван","a":""}],"R_s2":[{"n":"Азиз","a":""}],"P_cash":[],"P_s1":[{"n":"Алина","a":""}],"P_s2":[{"n":"Ёна","a":""}]},"note":"","filled":true},{"date":"06.02.2026","iso":"2026-02-06","dow":4,"slots":{"R_cash":[],"R_s1":[{"n":"Иван","a":""}],"R_s2":[{"n":"Ира","a":""}],"P_cash":[],"P_s1":[{"n":"Алина","a":""}],"P_s2":[{"n":"Ёна","a":""}]},"note":"","filled":true},{"date":"09.02.2026","iso":"2026-02-09","dow":0,"slots":{"R_cash":[],"R_s1":[{"n":"Азиз","a":""}],"R_s2":[{"n":"Азиз","a":""},{"n":"Ира","a":""}],"P_cash":[],"P_s1":[{"n":"Алина","a":""}],"P_s2":[{"n":"Ёна","a":""}]},"note":"","filled":true},{"date":"10.02.2026","iso":"2026-02-10","dow":6,"slots":{"R_cash":[],"R_s1":[{"n":"Иван","a":""}],"R_s2":[{"n":"Азиз","a":""}],"P_cash":[],"P_s1":[{"n":"Ёна","a":""}],"P_s2":[{"n":"Ира","a":""}]},"note":"","filled":true},{"date":"11.02.2026","iso":"2026-02-11","dow":2,"slots":{"R_cash":[],"R_s1":[{"n":"Иван","a":""}],"R_s2":[{"n":"Ира","a":""}],"P_cash":[],"P_s1":[{"n":"Алина","a":""}],"P_s2":[{"n":"Данил","a":""}]},"note":"","filled":true},{"date":"12.02.2026","iso":"2026-02-12","dow":3,"slots":{"R_cash":[],"R_s1":[{"n":"Иван","a":""}],"R_s2":[{"n":"Ира","a":""}],"P_cash":[],"P_s1":[{"n":"Алина","a":""}],"P_s2":[{"n":"Данил","a":""}]},"note":"","filled":true},{"date":"13.02.2026","iso":"2026-02-13","dow":4,"slots":{"R_cash":[],"R_s1":[{"n":"Иван","a":""}],"R_s2":[{"n":"Ира","a":""}],"P_cash":[],"P_s1":[{"n":"Алина","a":""}],"P_s2":[{"n":"Данил","a":""}]},"note":"","filled":true},{"date":"14.02.2026","iso":"2026-02-14","dow":5,"slots":{"R_cash":[],"R_s1":[{"n":"Иван","a":""}],"R_s2":[{"n":"Азиз","a":""}],"P_cash":[],"P_s1":[{"n":"Данил","a":""}],"P_s2":[{"n":"Ира","a":""}]},"note":"","filled":true},{"date":"15.02.2026","iso":"2026-02-15","dow":6,"slots":{"R_cash":[],"R_s1":[{"n":"Азиз","a":""}],"R_s2":[{"n":"Азиз","a":""}],"P_cash":[],"P_s1":[{"n":"Ёна","a":""}],"P_s2":[{"n":"Ёна","a":""}]},"note":"","filled":true},{"date":"16.02.2026","iso":"2026-02-16","dow":0,"slots":{"R_cash":[],"R_s1":[{"n":"Ира","a":""}],"R_s2":[{"n":"Ира","a":""}],"P_cash":[],"P_s1":[{"n":"Алина","a":""}],"P_s2":[{"n":"Ёна","a":""}]},"note":"","filled":true},{"date":"17.02.2026","iso":"2026-02-17","dow":1,"slots":{"R_cash":[],"R_s1":[{"n":"Иван","a":""}],"R_s2":[{"n":"Ира","a":""}],"P_cash":[],"P_s1":[{"n":"Алина","a":""}],"P_s2":[{"n":"Ёна","a":""}]},"note":"","filled":true},{"date":"18.02.2026","iso":"2026-02-18","dow":2,"slots":{"R_cash":[],"R_s1":[{"n":"Иван","a":""}],"R_s2":[{"n":"Ира","a":""}],"P_cash":[],"P_s1":[{"n":"Алина","a":""}],"P_s2":[{"n":"Ёна","a":""}]},"note":"","filled":true},{"date":"19.02.2026","iso":"2026-02-19","dow":3,"slots":{"R_cash":[],"R_s1":[{"n":"Иван","a":""}],"R_s2":[{"n":"Ира","a":""}],"P_cash":[],"P_s1":[{"n":"Алина","a":""}],"P_s2":[{"n":"Ёна","a":""}]},"note":"","filled":true},{"date":"20.02.2026","iso":"2026-02-20","dow":4,"slots":{"R_cash":[],"R_s1":[{"n":"Иван","a":""}],"R_s2":[{"n":"Ира","a":""}],"P_cash":[],"P_s1":[{"n":"Алина","a":""}],"P_s2":[{"n":"Ёна","a":""}]},"note":"","filled":true},{"date":"21.02.2026","iso":"2026-02-21","dow":5,"slots":{"R_cash":[],"R_s1":[{"n":"Ира","a":""}],"R_s2":[{"n":"Ира","a":""}],"P_cash":[],"P_s1":[{"n":"Данил","a":""}],"P_s2":[{"n":"Данил","a":""}]},"note":"","filled":true},{"date":"22.02.2026","iso":"2026-02-22","dow":6,"slots":{"R_cash":[],"R_s1":[{"n":"Ира","a":""}],"R_s2":[{"n":"Ира","a":""}],"P_cash":[],"P_s1":[{"n":"Данил","a":""}],"P_s2":[{"n":"Данил","a":""}]},"note":"","filled":true},{"date":"23.02.2026","iso":"2026-02-23","dow":0,"slots":{"R_cash":[],"R_s1":[{"n":"Ира","a":""}],"R_s2":[{"n":"Азиз","a":"с 17:30"}],"P_cash":[],"P_s1":[{"n":"Алина","a":""}],"P_s2":[{"n":"Алина","a":""}]},"note":"","filled":true},{"date":"24.02.2026","iso":"2026-02-24","dow":1,"slots":{"R_cash":[],"R_s1":[{"n":"Ёна","a":""}],"R_s2":[{"n":"Ёна","a":""}],"P_cash":[],"P_s1":[{"n":"Алина","a":""}],"P_s2":[{"n":"Данил","a":""}]},"note":"","filled":true},{"date":"25.02.2026","iso":"2026-02-25","dow":2,"slots":{"R_cash":[],"R_s1":[{"n":"Иван","a":""}],"R_s2":[{"n":"Ёна","a":""}],"P_cash":[],"P_s1":[{"n":"Алина","a":""}],"P_s2":[{"n":"Алина","a":""}]},"note":"","filled":true},{"date":"26.02.2026","iso":"2026-02-26","dow":3,"slots":{"R_cash":[],"R_s1":[{"n":"Иван","a":""}],"R_s2":[{"n":"Ёна","a":""}],"P_cash":[],"P_s1":[{"n":"Алина","a":""}],"P_s2":[{"n":"Данил","a":""}]},"note":"","filled":true},{"date":"27.02.2026","iso":"2026-02-27","dow":4,"slots":{"R_cash":[],"R_s1":[{"n":"Иван","a":""}],"R_s2":[{"n":"Ира","a":""}],"P_cash":[],"P_s1":[{"n":"Алина","a":""}],"P_s2":[{"n":"Данил","a":""}]},"note":"","filled":true},{"date":"28.02.2026","iso":"2026-02-28","dow":5,"slots":{"R_cash":[],"R_s1":[{"n":"Иван","a":""}],"R_s2":[{"n":"Ира","a":""}],"P_cash":[],"P_s1":[{"n":"Данил","a":""}],"P_s2":[{"n":"Ёна","a":""}]},"note":"","filled":true},{"date":"01.03.2026","iso":"2026-03-01","dow":6,"slots":{"R_cash":[],"R_s1":[{"n":"Ира","a":""}],"R_s2":[{"n":"Юлия","a":""}],"P_cash":[],"P_s1":[{"n":"Ёна","a":""}],"P_s2":[{"n":"Ёна","a":""}]},"note":"","filled":true},{"date":"02.03.2026","iso":"2026-03-02","dow":0,"slots":{"R_cash":[],"R_s1":[{"n":"Азиз","a":""}],"R_s2":[{"n":"Ира","a":""}],"P_cash":[],"P_s1":[{"n":"Данил","a":""}],"P_s2":[{"n":"Ёна","a":""}]},"note":"","filled":true},{"date":"03.03.2026","iso":"2026-03-03","dow":1,"slots":{"R_cash":[],"R_s1":[{"n":"Азиз","a":""}],"R_s2":[{"n":"Юлия","a":""}],"P_cash":[],"P_s1":[{"n":"Алина","a":""}],"P_s2":[{"n":"Данил","a":""}]},"note":"","filled":true},{"date":"04.03.2026","iso":"2026-03-04","dow":2,"slots":{"R_cash":[],"R_s1":[{"n":"Иван","a":""}],"R_s2":[{"n":"Ира","a":""}],"P_cash":[],"P_s1":[{"n":"Данил","a":""}],"P_s2":[{"n":"Ёна","a":""}]},"note":"","filled":true},{"date":"05.03.2026","iso":"2026-03-05","dow":3,"slots":{"R_cash":[],"R_s1":[{"n":"Иван","a":""}],"R_s2":[{"n":"Юлия","a":""}],"P_cash":[],"P_s1":[{"n":"Алина","a":""}],"P_s2":[{"n":"Данил","a":""}]},"note":"","filled":true},{"date":"06.03.2026","iso":"2026-03-06","dow":4,"slots":{"R_cash":[],"R_s1":[{"n":"Иван","a":""}],"R_s2":[{"n":"Ира","a":""}],"P_cash":[],"P_s1":[{"n":"Саша","a":""}],"P_s2":[{"n":"Алина","a":""}]},"note":"","filled":true},{"date":"07.03.2026","iso":"2026-03-07","dow":5,"slots":{"R_cash":[],"R_s1":[{"n":"Иван","a":""}],"R_s2":[{"n":"Ира","a":""}],"P_cash":[],"P_s1":[{"n":"Саша","a":""}],"P_s2":[{"n":"Ёна","a":""}]},"note":"","filled":true},{"date":"08.03.2026","iso":"2026-03-08","dow":6,"slots":{"R_cash":[],"R_s1":[{"n":"Юлия","a":""}],"R_s2":[{"n":"Ёна","a":""}],"P_cash":[],"P_s1":[{"n":"Алина","a":""}],"P_s2":[{"n":"Алина","a":""}]},"note":"","filled":true},{"date":"09.03.2026","iso":"2026-03-09","dow":0,"slots":{"R_cash":[],"R_s1":[{"n":"Ёна","a":""}],"R_s2":[{"n":"Ёна","a":""}],"P_cash":[],"P_s1":[{"n":"Ира","a":""}],"P_s2":[{"n":"Ира","a":""}]},"note":"","filled":true},{"date":"10.03.2026","iso":"2026-03-10","dow":1,"slots":{"R_cash":[],"R_s1":[{"n":"Юлия","a":""}],"R_s2":[{"n":"Ёна","a":""}],"P_cash":[],"P_s1":[{"n":"Алина","a":""}],"P_s2":[{"n":"Данил","a":""}]},"note":"","filled":true},{"date":"11.03.2026","iso":"2026-03-11","dow":2,"slots":{"R_cash":[],"R_s1":[{"n":"Иван","a":""}],"R_s2":[{"n":"Азиз","a":""}],"P_cash":[],"P_s1":[{"n":"Алина","a":""}],"P_s2":[{"n":"Ёна","a":""}]},"note":"","filled":true},{"date":"12.03.2026","iso":"2026-03-12","dow":3,"slots":{"R_cash":[],"R_s1":[{"n":"Юлия","a":""}],"R_s2":[{"n":"Азиз","a":""}],"P_cash":[],"P_s1":[{"n":"Саша","a":""}],"P_s2":[{"n":"Ёна","a":""}]},"note":"","filled":true},{"date":"13.03.2026","iso":"2026-03-13","dow":4,"slots":{"R_cash":[],"R_s1":[{"n":"Иван","a":""}],"R_s2":[{"n":"Ира","a":""}],"P_cash":[],"P_s1":[{"n":"Саша","a":""}],"P_s2":[{"n":"Данил","a":""}]},"note":"","filled":true},{"date":"14.03.2026","iso":"2026-03-14","dow":5,"slots":{"R_cash":[],"R_s1":[{"n":"Иван","a":""}],"R_s2":[{"n":"Азиз","a":""}],"P_cash":[],"P_s1":[{"n":"Ира","a":""}],"P_s2":[{"n":"Ёна","a":""}]},"note":"","filled":true},{"date":"15.03.2026","iso":"2026-03-15","dow":6,"slots":{"R_cash":[],"R_s1":[{"n":"Саша","a":""}],"R_s2":[{"n":"Саша","a":""}],"P_cash":[],"P_s1":[{"n":"Данил","a":""}],"P_s2":[{"n":"Ёна","a":""}]},"note":"","filled":true},{"date":"16.03.2026","iso":"2026-03-16","dow":0,"slots":{"R_cash":[],"R_s1":[{"n":"Юлия","a":""}],"R_s2":[{"n":"Азиз","a":""}],"P_cash":[],"P_s1":[{"n":"Максим","a":""}],"P_s2":[{"n":"Атхыр","a":""}]},"note":"","filled":true},{"date":"17.03.2026","iso":"2026-03-17","dow":1,"slots":{"R_cash":[],"R_s1":[{"n":"Юлия","a":""}],"R_s2":[{"n":"Ира","a":""}],"P_cash":[],"P_s1":[{"n":"Алина","a":""}],"P_s2":[{"n":"Ёна","a":""}]},"note":"","filled":true},{"date":"18.03.2026","iso":"2026-03-18","dow":2,"slots":{"R_cash":[],"R_s1":[{"n":"Иван","a":""}],"R_s2":[{"n":"Максим","a":""}],"P_cash":[],"P_s1":[{"n":"Алина","a":""}],"P_s2":[{"n":"Ёна","a":""}]},"note":"","filled":true},{"date":"19.03.2026","iso":"2026-03-19","dow":3,"slots":{"R_cash":[],"R_s1":[{"n":"Иван","a":""}],"R_s2":[{"n":"Азиз","a":""}],"P_cash":[],"P_s1":[{"n":"Алина","a":""}],"P_s2":[{"n":"Атхыр","a":""}]},"note":"","filled":true},{"date":"20.03.2026","iso":"2026-03-20","dow":4,"slots":{"R_cash":[],"R_s1":[{"n":"Юлия","a":""}],"R_s2":[{"n":"Ира","a":""}],"P_cash":[],"P_s1":[{"n":"Иван","a":""}],"P_s2":[{"n":"Атхыр","a":""}]},"note":"","filled":true},{"date":"21.03.2026","iso":"2026-03-21","dow":5,"slots":{"R_cash":[],"R_s1":[{"n":"Иван","a":""}],"R_s2":[{"n":"Максим","a":""}],"P_cash":[],"P_s1":[{"n":"Саша","a":""}],"P_s2":[{"n":"Саша","a":""}]},"note":"","filled":true},{"date":"22.03.2026","iso":"2026-03-22","dow":6,"slots":{"R_cash":[],"R_s1":[{"n":"Азиз","a":""}],"R_s2":[{"n":"Максим","a":""}],"P_cash":[],"P_s1":[{"n":"Ира","a":""}],"P_s2":[{"n":"Саша","a":""}]},"note":"","filled":true},{"date":"23.03.2026","iso":"2026-03-23","dow":0,"slots":{"R_cash":[],"R_s1":[{"n":"Азиз","a":"до 14:00"}],"R_s2":[{"n":"Максим","a":"с 14:00"}],"P_cash":[],"P_s1":[{"n":"Алина","a":""}],"P_s2":[{"n":"Ира","a":""}]},"note":"","filled":true},{"date":"24.03.2026","iso":"2026-03-24","dow":1,"slots":{"R_cash":[],"R_s1":[{"n":"Юлия","a":""}],"R_s2":[{"n":"Ира","a":""}],"P_cash":[],"P_s1":[{"n":"Ёна","a":""}],"P_s2":[{"n":"Ёна","a":""}]},"note":"","filled":true},{"date":"25.03.2026","iso":"2026-03-25","dow":2,"slots":{"R_cash":[],"R_s1":[{"n":"Иван","a":""}],"R_s2":[{"n":"Азиз","a":""}],"P_cash":[],"P_s1":[{"n":"Алина","a":""}],"P_s2":[{"n":"Максим","a":""}]},"note":"","filled":true},{"date":"26.03.2026","iso":"2026-03-26","dow":3,"slots":{"R_cash":[],"R_s1":[{"n":"Юлия","a":""}],"R_s2":[{"n":"Максим","a":""}],"P_cash":[],"P_s1":[{"n":"Иван","a":""}],"P_s2":[{"n":"Ёна","a":""}]},"note":"","filled":true},{"date":"27.03.2026","iso":"2026-03-27","dow":4,"slots":{"R_cash":[],"R_s1":[{"n":"Иван","a":""}],"R_s2":[{"n":"Ира","a":""}],"P_cash":[],"P_s1":[{"n":"Алина","a":""}],"P_s2":[{"n":"Ёна","a":""}]},"note":"","filled":true},{"date":"28.03.2026","iso":"2026-03-28","dow":5,"slots":{"R_cash":[],"R_s1":[{"n":"Ира","a":""}],"R_s2":[{"n":"Азиз","a":""}],"P_cash":[],"P_s1":[{"n":"Ёна","a":""}],"P_s2":[{"n":"Саша","a":""}]},"note":"","filled":true},{"date":"29.03.2026","iso":"2026-03-29","dow":6,"slots":{"R_cash":[],"R_s1":[{"n":"Ёна","a":""}],"R_s2":[{"n":"Азиз","a":""}],"P_cash":[],"P_s1":[{"n":"Саша","a":""}],"P_s2":[{"n":"Саша","a":""}]},"note":"","filled":true},{"date":"30.03.2026","iso":"2026-03-30","dow":0,"slots":{"R_cash":[],"R_s1":[{"n":"Максим","a":""}],"R_s2":[{"n":"Максим","a":""}],"P_cash":[],"P_s1":[{"n":"Алина","a":""}],"P_s2":[{"n":"Ира","a":""}]},"note":"","filled":true},{"date":"31.03.2026","iso":"2026-03-31","dow":1,"slots":{"R_cash":[],"R_s1":[{"n":"Юлия","a":""}],"R_s2":[{"n":"Алина","a":""}],"P_cash":[],"P_s1":[{"n":"Алина","a":""}],"P_s2":[{"n":"Ёна","a":""}]},"note":"","filled":true},{"date":"01.04.2026","iso":"2026-04-01","dow":2,"slots":{"R_cash":[],"R_s1":[{"n":"Алина","a":""}],"R_s2":[{"n":"Ира","a":""}],"P_cash":[],"P_s1":[{"n":"Алина","a":""}],"P_s2":[{"n":"Максим","a":""}]},"note":"","filled":true},{"date":"02.04.2026","iso":"2026-04-02","dow":3,"slots":{"R_cash":[],"R_s1":[{"n":"Юлия","a":""}],"R_s2":[{"n":"Ира","a":""}],"P_cash":[],"P_s1":[{"n":"Алина","a":""}],"P_s2":[{"n":"Ёна","a":""}]},"note":"","filled":true},{"date":"03.04.2026","iso":"2026-04-03","dow":4,"slots":{"R_cash":[],"R_s1":[{"n":"Максим","a":""}],"R_s2":[{"n":"Алина","a":""}],"P_cash":[],"P_s1":[{"n":"Алина","a":""}],"P_s2":[{"n":"Ёна","a":""}]},"note":"","filled":true},{"date":"04.04.2026","iso":"2026-04-04","dow":5,"slots":{"R_cash":[],"R_s1":[{"n":"Юлия","a":""}],"R_s2":[{"n":"Алина","a":""}],"P_cash":[],"P_s1":[{"n":"Ёна","a":""}],"P_s2":[{"n":"Ира","a":""}]},"note":"","filled":true},{"date":"05.04.2026","iso":"2026-04-05","dow":6,"slots":{"R_cash":[],"R_s1":[{"n":"Максим","a":""}],"R_s2":[{"n":"Максим","a":""}],"P_cash":[],"P_s1":[{"n":"Ёна","a":""}],"P_s2":[{"n":"Ира","a":""}]},"note":"","filled":true},{"date":"06.04.2026","iso":"2026-04-06","dow":0,"slots":{"R_cash":[],"R_s1":[{"n":"Ира","a":""}],"R_s2":[{"n":"Ира","a":""}],"P_cash":[],"P_s1":[{"n":"Алина","a":""}],"P_s2":[{"n":"Максим","a":""}]},"note":"","filled":true},{"date":"07.04.2026","iso":"2026-04-07","dow":1,"slots":{"R_cash":[],"R_s1":[{"n":"Юлия","a":""}],"R_s2":[{"n":"Ира","a":""}],"P_cash":[],"P_s1":[{"n":"Алина","a":""}],"P_s2":[{"n":"Максим","a":""}]},"note":"","filled":true},{"date":"08.04.2026","iso":"2026-04-08","dow":2,"slots":{"R_cash":[],"R_s1":[{"n":"Юлия","a":""}],"R_s2":[{"n":"Ира","a":""}],"P_cash":[],"P_s1":[{"n":"Алина","a":""}],"P_s2":[{"n":"Ёна","a":""}]},"note":"","filled":true},{"date":"09.04.2026","iso":"2026-04-09","dow":3,"slots":{"R_cash":[],"R_s1":[{"n":"Ира","a":""}],"R_s2":[{"n":"Ира","a":""}],"P_cash":[],"P_s1":[{"n":"Алина","a":""}],"P_s2":[{"n":"Ёна","a":""}]},"note":"","filled":true},{"date":"10.04.2026","iso":"2026-04-10","dow":4,"slots":{"R_cash":[],"R_s1":[{"n":"Юлия","a":""}],"R_s2":[{"n":"Ира","a":""}],"P_cash":[],"P_s1":[{"n":"Алина","a":""}],"P_s2":[{"n":"Ёна","a":""}]},"note":"","filled":true},{"date":"11.04.2026","iso":"2026-04-11","dow":5,"slots":{"R_cash":[],"R_s1":[{"n":"Ира","a":""}],"R_s2":[{"n":"Ира","a":""}],"P_cash":[],"P_s1":[{"n":"Максим","a":""}],"P_s2":[{"n":"Максим","a":""}]},"note":"","filled":true},{"date":"12.04.2026","iso":"2026-04-12","dow":6,"slots":{"R_cash":[],"R_s1":[{"n":"Ира","a":""}],"R_s2":[{"n":"Ира","a":""}],"P_cash":[],"P_s1":[{"n":"Ёна","a":""}],"P_s2":[{"n":"Максим","a":""}]},"note":"","filled":true},{"date":"13.04.2026","iso":"2026-04-13","dow":0,"slots":{"R_cash":[],"R_s1":[{"n":"Ира","a":""}],"R_s2":[{"n":"Ёна","a":""}],"P_cash":[],"P_s1":[{"n":"Саша","a":""}],"P_s2":[{"n":"Саша","a":""}]},"note":"","filled":true},{"date":"14.04.2026","iso":"2026-04-14","dow":1,"slots":{"R_cash":[],"R_s1":[{"n":"Юлия","a":""}],"R_s2":[{"n":"Ира","a":""}],"P_cash":[],"P_s1":[{"n":"Ёна","a":""}],"P_s2":[{"n":"Максим","a":""}]},"note":"","filled":true},{"date":"15.04.2026","iso":"2026-04-15","dow":2,"slots":{"R_cash":[],"R_s1":[{"n":"Юлия","a":""}],"R_s2":[{"n":"Ира","a":""}],"P_cash":[],"P_s1":[{"n":"Ёна","a":""}],"P_s2":[{"n":"Ёна","a":""}]},"note":"","filled":true},{"date":"16.04.2026","iso":"2026-04-16","dow":3,"slots":{"R_cash":[],"R_s1":[{"n":"Юлия","a":""}],"R_s2":[{"n":"Ира","a":""}],"P_cash":[],"P_s1":[{"n":"Ёна","a":""}],"P_s2":[{"n":"Ёна","a":""}]},"note":"","filled":true},{"date":"17.04.2026","iso":"2026-04-17","dow":4,"slots":{"R_cash":[],"R_s1":[{"n":"Ира","a":""}],"R_s2":[{"n":"Ира","a":""}],"P_cash":[],"P_s1":[],"P_s2":[{"n":"Максим","a":""}]},"note":"","filled":true},{"date":"18.04.2026","iso":"2026-04-18","dow":5,"slots":{"R_cash":[],"R_s1":[{"n":"Юлия","a":""}],"R_s2":[{"n":"Максим","a":""}],"P_cash":[],"P_s1":[{"n":"Ира","a":""}],"P_s2":[{"n":"Ира","a":""}]},"note":"","filled":true},{"date":"19.04.2026","iso":"2026-04-19","dow":6,"slots":{"R_cash":[],"R_s1":[{"n":"Максим","a":""}],"R_s2":[{"n":"Максим","a":""}],"P_cash":[],"P_s1":[],"P_s2":[]},"note":"","filled":true},{"date":"20.04.2026","iso":"2026-04-20","dow":0,"slots":{"R_cash":[],"R_s1":[{"n":"Юлия","a":""}],"R_s2":[{"n":"Ира","a":""}],"P_cash":[],"P_s1":[{"n":"Алина","a":"до 16:30"}],"P_s2":[{"n":"Алина","a":""}]},"note":"","filled":true},{"date":"21.04.2026","iso":"2026-04-21","dow":1,"slots":{"R_cash":[],"R_s1":[{"n":"Максим","a":""}],"R_s2":[{"n":"Максим","a":""}],"P_cash":[],"P_s1":[{"n":"Алина","a":""}],"P_s2":[{"n":"Ёна","a":""}]},"note":"","filled":true},{"date":"22.04.2026","iso":"2026-04-22","dow":2,"slots":{"R_cash":[],"R_s1":[{"n":"Юлия","a":""}],"R_s2":[{"n":"Алина","a":""}],"P_cash":[],"P_s1":[{"n":"Алина","a":""}],"P_s2":[{"n":"Ёна","a":""}]},"note":"","filled":true},{"date":"23.04.2026","iso":"2026-04-23","dow":3,"slots":{"R_cash":[],"R_s1":[{"n":"Юлия","a":""}],"R_s2":[{"n":"Ира","a":""}],"P_cash":[],"P_s1":[{"n":"Алина","a":""}],"P_s2":[{"n":"Ёна","a":""}]},"note":"","filled":true},{"date":"24.04.2026","iso":"2026-04-24","dow":4,"slots":{"R_cash":[],"R_s1":[{"n":"Ёна","a":""}],"R_s2":[{"n":"Максим","a":""}],"P_cash":[],"P_s1":[{"n":"Алина","a":""}],"P_s2":[{"n":"Алина","a":""}]},"note":"","filled":true},{"date":"25.04.2026","iso":"2026-04-25","dow":5,"slots":{"R_cash":[],"R_s1":[{"n":"Ира","a":""}],"R_s2":[{"n":"Ира","a":""}],"P_cash":[],"P_s1":[{"n":"Влад","a":""}],"P_s2":[{"n":"Влад","a":""}]},"note":"","filled":true},{"date":"26.04.2026","iso":"2026-04-26","dow":6,"slots":{"R_cash":[],"R_s1":[{"n":"Максим","a":""}],"R_s2":[{"n":"Максим","a":""}],"P_cash":[],"P_s1":[{"n":"Ира","a":""}],"P_s2":[{"n":"Влад","a":""}]},"note":"","filled":true},{"date":"27.04.2026","iso":"2026-04-27","dow":0,"slots":{"R_cash":[],"R_s1":[{"n":"Ёна","a":""}],"R_s2":[{"n":"Ёна","a":""}],"P_cash":[],"P_s1":[{"n":"Максим","a":""}],"P_s2":[{"n":"Максим","a":""}]},"note":"","filled":true},{"date":"28.04.2026","iso":"2026-04-28","dow":1,"slots":{"R_cash":[],"R_s1":[{"n":"Максим","a":""}],"R_s2":[{"n":"Влад","a":""}],"P_cash":[],"P_s1":[{"n":"Алина","a":""}],"P_s2":[{"n":"Алина","a":""}]},"note":"","filled":true},{"date":"29.04.2026","iso":"2026-04-29","dow":2,"slots":{"R_cash":[],"R_s1":[{"n":"Влад","a":""}],"R_s2":[{"n":"Ира","a":""}],"P_cash":[],"P_s1":[{"n":"Ёна","a":""}],"P_s2":[{"n":"Алина","a":""}]},"note":"","filled":true},{"date":"30.04.2026","iso":"2026-04-30","dow":3,"slots":{"R_cash":[],"R_s1":[{"n":"Максим","a":""}],"R_s2":[{"n":"Алина","a":""}],"P_cash":[],"P_s1":[{"n":"Ёна","a":""}],"P_s2":[{"n":"Алина","a":""}]},"note":"","filled":true},{"date":"01.05.2026","iso":"2026-05-01","dow":4,"slots":{"R_cash":[],"R_s1":[{"n":"Алина","a":""}],"R_s2":[{"n":"Данил","a":""}],"P_cash":[],"P_s1":[{"n":"Алина","a":""}],"P_s2":[{"n":"Ёна","a":""}]},"note":"","filled":true},{"date":"02.05.2026","iso":"2026-05-02","dow":5,"slots":{"R_cash":[],"R_s1":[{"n":"Ёна","a":""}],"R_s2":[{"n":"Ёна","a":""}],"P_cash":[],"P_s1":[{"n":"Данил","a":""}],"P_s2":[{"n":"Данил","a":""}]},"note":"","filled":true},{"date":"03.05.2026","iso":"2026-05-03","dow":6,"slots":{"R_cash":[],"R_s1":[{"n":"Ира","a":""}],"R_s2":[{"n":"Алина","a":""},{"n":"Ира","a":""}],"P_cash":[],"P_s1":[{"n":"Данил","a":""}],"P_s2":[{"n":"Данил","a":""}]},"note":"","filled":true},{"date":"04.05.2026","iso":"2026-05-04","dow":0,"slots":{"R_cash":[],"R_s1":[{"n":"Али","a":""}],"R_s2":[{"n":"Вера","a":""}],"P_cash":[],"P_s1":[{"n":"Ира","a":""},{"n":"Сергей","a":""}],"P_s2":[{"n":"Алина","a":""}]},"note":"","filled":true},{"date":"05.05.2026","iso":"2026-05-05","dow":1,"slots":{"R_cash":[],"R_s1":[{"n":"Вера","a":""}],"R_s2":[{"n":"Ира","a":""}],"P_cash":[],"P_s1":[{"n":"Ёна","a":""}],"P_s2":[{"n":"Алина","a":""}]},"note":"","filled":true},{"date":"06.05.2026","iso":"2026-05-06","dow":2,"slots":{"R_cash":[],"R_s1":[{"n":"Ёна","a":""}],"R_s2":[{"n":"Влад","a":""}],"P_cash":[],"P_s1":[{"n":"Алина","a":""}],"P_s2":[{"n":"Катя","a":""}]},"note":"","filled":true},{"date":"07.05.2026","iso":"2026-05-07","dow":3,"slots":{"R_cash":[],"R_s1":[{"n":"Влад","a":""}],"R_s2":[{"n":"Ира","a":""}],"P_cash":[],"P_s1":[{"n":"Вера","a":""}],"P_s2":[{"n":"Ёна","a":""}]},"note":"","filled":true},{"date":"08.05.2026","iso":"2026-05-08","dow":4,"slots":{"R_cash":[],"R_s1":[{"n":"Вера","a":""}],"R_s2":[{"n":"Вера","a":""}],"P_cash":[],"P_s1":[{"n":"Влад","a":""}],"P_s2":[{"n":"Ёна","a":""}]},"note":"","filled":true},{"date":"09.05.2026","iso":"2026-05-09","dow":5,"slots":{"R_cash":[],"R_s1":[{"n":"Ира","a":""}],"R_s2":[{"n":"Ира","a":""}],"P_cash":[],"P_s1":[{"n":"Ёна","a":""}],"P_s2":[{"n":"Ёна","a":""}]},"note":"","filled":true},{"date":"10.05.2026","iso":"2026-05-10","dow":6,"slots":{"R_cash":[],"R_s1":[{"n":"Ира","a":""}],"R_s2":[{"n":"Ира","a":""}],"P_cash":[],"P_s1":[{"n":"Алина","a":""}],"P_s2":[{"n":"Катя","a":""}]},"note":"","filled":true},{"date":"11.05.2026","iso":"2026-05-11","dow":0,"slots":{"R_cash":[],"R_s1":[{"n":"Вера","a":""}],"R_s2":[{"n":"Вера","a":""}],"P_cash":[],"P_s1":[{"n":"Али","a":""}],"P_s2":[{"n":"Ёна","a":""}]},"note":"","filled":true},{"date":"12.05.2026","iso":"2026-05-12","dow":1,"slots":{"R_cash":[],"R_s1":[{"n":"Вера","a":""}],"R_s2":[{"n":"Ира","a":""}],"P_cash":[],"P_s1":[{"n":"Али","a":""}],"P_s2":[{"n":"Ёна","a":""}]},"note":"","filled":true},{"date":"13.05.2026","iso":"2026-05-13","dow":2,"slots":{"R_cash":[],"R_s1":[{"n":"Максим","a":""}],"R_s2":[{"n":"Максим","a":""}],"P_cash":[],"P_s1":[{"n":"Али","a":""}],"P_s2":[{"n":"Ёна","a":""}]},"note":"","filled":true},{"date":"14.05.2026","iso":"2026-05-14","dow":3,"slots":{"R_cash":[],"R_s1":[{"n":"Али","a":""}],"R_s2":[{"n":"Ира","a":""}],"P_cash":[],"P_s1":[{"n":"Алина","a":""}],"P_s2":[{"n":"Вера","a":""}]},"note":"","filled":true},{"date":"15.05.2026","iso":"2026-05-15","dow":4,"slots":{"R_cash":[],"R_s1":[{"n":"Али","a":""}],"R_s2":[{"n":"Ира","a":""}],"P_cash":[],"P_s1":[{"n":"Алина","a":""}],"P_s2":[{"n":"Максим","a":""}]},"note":"","filled":true},{"date":"16.05.2026","iso":"2026-05-16","dow":5,"slots":{"R_cash":[],"R_s1":[{"n":"Вера","a":""}],"R_s2":[{"n":"Али","a":""}],"P_cash":[],"P_s1":[{"n":"Алина","a":""}],"P_s2":[{"n":"Максим","a":""}]},"note":"","filled":true},{"date":"17.05.2026","iso":"2026-05-17","dow":6,"slots":{"R_cash":[],"R_s1":[{"n":"Ира","a":""}],"R_s2":[{"n":"Ира","a":""}],"P_cash":[],"P_s1":[{"n":"Алина","a":""}],"P_s2":[{"n":"Максим","a":""}]},"note":"","filled":true},{"date":"18.05.2026","iso":"2026-05-18","dow":0,"slots":{"R_cash":[],"R_s1":[{"n":"Ёна","a":""}],"R_s2":[{"n":"Геля","a":""}],"P_cash":[],"P_s1":[{"n":"Максим","a":""}],"P_s2":[{"n":"Максим","a":""}]},"note":"","filled":true},{"date":"19.05.2026","iso":"2026-05-19","dow":1,"slots":{"R_cash":[],"R_s1":[{"n":"Вера","a":""}],"R_s2":[{"n":"Вера","a":""}],"P_cash":[],"P_s1":[{"n":"Алина","a":""}],"P_s2":[{"n":"Ира","a":""}]},"note":"","filled":true},{"date":"20.05.2026","iso":"2026-05-20","dow":2,"slots":{"R_cash":[],"R_s1":[{"n":"Вера","a":""}],"R_s2":[{"n":"Ёна","a":""}],"P_cash":[],"P_s1":[{"n":"Алина","a":""}],"P_s2":[{"n":"Максим","a":""}]},"note":"","filled":true},{"date":"21.05.2026","iso":"2026-05-21","dow":3,"slots":{"R_cash":[],"R_s1":[{"n":"Алина","a":""}],"R_s2":[{"n":"Ёна","a":""}],"P_cash":[],"P_s1":[{"n":"Максим","a":""}],"P_s2":[{"n":"Ира","a":""}]},"note":"","filled":true},{"date":"22.05.2026","iso":"2026-05-22","dow":4,"slots":{"R_cash":[],"R_s1":[{"n":"Алина","a":""}],"R_s2":[{"n":"Вера","a":""}],"P_cash":[],"P_s1":[{"n":"Катя","a":""}],"P_s2":[{"n":"Максим","a":""}]},"note":"","filled":true},{"date":"23.05.2026","iso":"2026-05-23","dow":5,"slots":{"R_cash":[],"R_s1":[{"n":"Вера","a":""}],"R_s2":[{"n":"Геля","a":""}],"P_cash":[],"P_s1":[{"n":"Катя","a":""}],"P_s2":[{"n":"Ира","a":""}]},"note":"","filled":true},{"date":"24.05.2026","iso":"2026-05-24","dow":6,"slots":{"R_cash":[],"R_s1":[{"n":"Ира","a":""}],"R_s2":[{"n":"Геля","a":""}],"P_cash":[],"P_s1":[{"n":"Ёна","a":""}],"P_s2":[{"n":"Ёна","a":""}]},"note":"","filled":true},{"date":"25.05.2026","iso":"2026-05-25","dow":0,"slots":{"R_cash":[],"R_s1":[{"n":"Али","a":""}],"R_s2":[{"n":"Максим","a":""}],"P_cash":[],"P_s1":[{"n":"Ира","a":""}],"P_s2":[{"n":"Ёна","a":""}]},"note":"","filled":true},{"date":"26.05.2026","iso":"2026-05-26","dow":1,"slots":{"R_cash":[],"R_s1":[{"n":"Ира","a":""}],"R_s2":[{"n":"Вера","a":""}],"P_cash":[],"P_s1":[{"n":"Али","a":""}],"P_s2":[{"n":"Ёна","a":""}]},"note":"","filled":true},{"date":"27.05.2026","iso":"2026-05-27","dow":2,"slots":{"R_cash":[],"R_s1":[{"n":"Вера","a":""}],"R_s2":[{"n":"Вера","a":""}],"P_cash":[],"P_s1":[{"n":"Ёна","a":""}],"P_s2":[{"n":"Геля","a":""}]},"note":"","filled":true},{"date":"28.05.2026","iso":"2026-05-28","dow":3,"slots":{"R_cash":[],"R_s1":[{"n":"Вера","a":""}],"R_s2":[{"n":"Геля","a":""}],"P_cash":[],"P_s1":[{"n":"Ёна","a":""}],"P_s2":[{"n":"Максим","a":""}]},"note":"","filled":true},{"date":"29.05.2026","iso":"2026-05-29","dow":4,"slots":{"R_cash":[],"R_s1":[{"n":"Ира","a":""}],"R_s2":[{"n":"Вера","a":""}],"P_cash":[],"P_s1":[{"n":"Катя","a":""}],"P_s2":[{"n":"Максим","a":""}]},"note":"","filled":true},{"date":"30.05.2026","iso":"2026-05-30","dow":5,"slots":{"R_cash":[],"R_s1":[{"n":"Али","a":""}],"R_s2":[{"n":"Геля","a":""}],"P_cash":[],"P_s1":[{"n":"Катя","a":""}],"P_s2":[{"n":"Максим","a":""}]},"note":"","filled":true},{"date":"31.05.2026","iso":"2026-05-31","dow":6,"slots":{"R_cash":[],"R_s1":[{"n":"Ира","a":""}],"R_s2":[{"n":"Геля","a":""}],"P_cash":[],"P_s1":[{"n":"Максим","a":""}],"P_s2":[{"n":"Максим","a":""}]},"note":"","filled":true},{"date":"01.06.2026","iso":"2026-06-01","dow":0,"slots":{"R_cash":[],"R_s1":[{"n":"Вера","a":""}],"R_s2":[{"n":"Геля","a":""}],"P_cash":[],"P_s1":[{"n":"Али","a":""}],"P_s2":[{"n":"Максим","a":""}]},"note":"","filled":true},{"date":"02.06.2026","iso":"2026-06-02","dow":1,"slots":{"R_cash":[],"R_s1":[{"n":"Али","a":""}],"R_s2":[{"n":"Ира","a":""}],"P_cash":[],"P_s1":[{"n":"Ёна","a":""}],"P_s2":[{"n":"Максим","a":""}]},"note":"","filled":true},{"date":"03.06.2026","iso":"2026-06-03","dow":2,"slots":{"R_cash":[],"R_s1":[{"n":"Ёна","a":""}],"R_s2":[{"n":"Вера","a":""}],"P_cash":[],"P_s1":[{"n":"Катя","a":""}],"P_s2":[{"n":"Ира","a":""}]},"note":"","filled":true},{"date":"04.06.2026","iso":"2026-06-04","dow":3,"slots":{"R_cash":[],"R_s1":[{"n":"Вера","a":""}],"R_s2":[{"n":"Вера","a":""}],"P_cash":[],"P_s1":[{"n":"Катя","a":""}],"P_s2":[{"n":"Ёна","a":""}]},"note":"","filled":true},{"date":"05.06.2026","iso":"2026-06-05","dow":4,"slots":{"R_cash":[],"R_s1":[{"n":"Вера","a":""}],"R_s2":[{"n":"Ира","a":""}],"P_cash":[],"P_s1":[{"n":"Катя","a":""}],"P_s2":[{"n":"Максим","a":""}]},"note":"","filled":true},{"date":"06.06.2026","iso":"2026-06-06","dow":5,"slots":{"R_cash":[],"R_s1":[{"n":"Ира","a":""}],"R_s2":[{"n":"Геля","a":""}],"P_cash":[],"P_s1":[{"n":"Ёна","a":""}],"P_s2":[{"n":"Ёна","a":""}]},"note":"","filled":true},{"date":"07.06.2026","iso":"2026-06-07","dow":6,"slots":{"R_cash":[],"R_s1":[{"n":"Ёна","a":""}],"R_s2":[{"n":"Али","a":""}],"P_cash":[],"P_s1":[{"n":"Максим","a":""}],"P_s2":[{"n":"Максим","a":""}]},"note":"","filled":true},{"date":"08.06.2026","iso":"2026-06-08","dow":0,"slots":{"R_cash":[],"R_s1":[{"n":"Ёна","a":""}],"R_s2":[{"n":"Геля","a":""}],"P_cash":[],"P_s1":[{"n":"Ира","a":""}],"P_s2":[{"n":"Вера","a":""}]},"note":"","filled":true},{"date":"09.06.2026","iso":"2026-06-09","dow":1,"slots":{"R_cash":[],"R_s1":[{"n":"Ёна","a":""}],"R_s2":[{"n":"Вера","a":""}],"P_cash":[],"P_s1":[{"n":"Катя","a":""}],"P_s2":[{"n":"Ира","a":""}]},"note":"","filled":true},{"date":"10.06.2026","iso":"2026-06-10","dow":2,"slots":{"R_cash":[],"R_s1":[{"n":"Вера","a":""}],"R_s2":[{"n":"Ёна","a":""}],"P_cash":[],"P_s1":[{"n":"Али","a":""}],"P_s2":[{"n":"Максим","a":""}]},"note":"","filled":true},{"date":"11.06.2026","iso":"2026-06-11","dow":3,"slots":{"R_cash":[],"R_s1":[{"n":"Максим","a":""}],"R_s2":[{"n":"Максим","a":""}],"P_cash":[],"P_s1":[{"n":"Ёна","a":""}],"P_s2":[{"n":"Ира","a":""}]},"note":"","filled":true},{"date":"12.06.2026","iso":"2026-06-12","dow":4,"slots":{"R_cash":[],"R_s1":[{"n":"Максим","a":""}],"R_s2":[{"n":"Вера","a":""}],"P_cash":[],"P_s1":[{"n":"Арс","a":""}],"P_s2":[{"n":"Ира","a":""}]},"note":"","filled":true},{"date":"13.06.2026","iso":"2026-06-13","dow":5,"slots":{"R_cash":[],"R_s1":[{"n":"Геля","a":""}],"R_s2":[{"n":"Геля","a":""}],"P_cash":[],"P_s1":[{"n":"Ира","a":""}],"P_s2":[{"n":"Ёна","a":""}]},"note":"","filled":true},{"date":"14.06.2026","iso":"2026-06-14","dow":6,"slots":{"R_cash":[],"R_s1":[{"n":"Максим","a":""}],"R_s2":[{"n":"Арс","a":""}],"P_cash":[],"P_s1":[{"n":"Ёна","a":""}],"P_s2":[{"n":"Ёна","a":""}]},"note":"Собрание общее в 18:30","filled":true},{"date":"15.06.2026","iso":"2026-06-15","dow":0,"slots":{"R_cash":[],"R_s1":[{"n":"Али","a":""}],"R_s2":[{"n":"Ира","a":""}],"P_cash":[],"P_s1":[{"n":"Максим","a":""}],"P_s2":[{"n":"Вера","a":""}]},"note":"","filled":true},{"date":"16.06.2026","iso":"2026-06-16","dow":1,"slots":{"R_cash":[],"R_s1":[{"n":"Вера","a":""}],"R_s2":[{"n":"Вера","a":""}],"P_cash":[],"P_s1":[{"n":"Катя","a":""}],"P_s2":[{"n":"Максим","a":""}]},"note":"сделать инвентеризацию","filled":true},{"date":"17.06.2026","iso":"2026-06-17","dow":2,"slots":{"R_cash":[],"R_s1":[{"n":"Максим","a":""}],"R_s2":[{"n":"Геля","a":""}],"P_cash":[],"P_s1":[{"n":"Ёна","a":""}],"P_s2":[{"n":"Ира","a":""}]},"note":"","filled":true},{"date":"18.06.2026","iso":"2026-06-18","dow":3,"slots":{"R_cash":[],"R_s1":[{"n":"Арс","a":""}],"R_s2":[{"n":"Ёна","a":""}],"P_cash":[],"P_s1":[{"n":"Катя","a":""}],"P_s2":[{"n":"Максим","a":""}]},"note":"","filled":true},{"date":"19.06.2026","iso":"2026-06-19","dow":4,"slots":{"R_cash":[],"R_s1":[{"n":"Али","a":""}],"R_s2":[{"n":"Ёна","a":""}],"P_cash":[],"P_s1":[{"n":"Катя","a":""}],"P_s2":[{"n":"Ира","a":""}]},"note":"","filled":true},{"date":"20.06.2026","iso":"2026-06-20","dow":5,"slots":{"R_cash":[],"R_s1":[{"n":"Геля","a":""}],"R_s2":[{"n":"Геля","a":""}],"P_cash":[],"P_s1":[{"n":"Ира","a":""}],"P_s2":[{"n":"Арс","a":""}]},"note":"снимаем тик токи в 6 вечера","filled":true},{"date":"21.06.2026","iso":"2026-06-21","dow":6,"slots":{"R_cash":[],"R_s1":[{"n":"Ира","a":""}],"R_s2":[{"n":"Максим","a":""}],"P_cash":[],"P_s1":[{"n":"Арс","a":""}],"P_s2":[{"n":"Ёна","a":""}]},"note":"","filled":true},{"date":"22.06.2026","iso":"2026-06-22","dow":0,"slots":{"R_cash":[],"R_s1":[{"n":"Вера","a":""}],"R_s2":[{"n":"Вера","a":""}],"P_cash":[],"P_s1":[{"n":"Арс","a":""}],"P_s2":[{"n":"Ира","a":""}]},"note":"","filled":true},{"date":"23.06.2026","iso":"2026-06-23","dow":1,"slots":{"R_cash":[],"R_s1":[{"n":"Геля","a":""}],"R_s2":[{"n":"Вера","a":""}],"P_cash":[],"P_s1":[{"n":"Катя","a":""}],"P_s2":[{"n":"Ира","a":""}]},"note":"сделать инвентеризацию","filled":true},{"date":"24.06.2026","iso":"2026-06-24","dow":2,"slots":{"R_cash":[],"R_s1":[{"n":"Арс","a":""}],"R_s2":[{"n":"Вера","a":""}],"P_cash":[],"P_s1":[{"n":"Катя","a":""}],"P_s2":[{"n":"Ира","a":""}]},"note":"","filled":true},{"date":"25.06.2026","iso":"2026-06-25","dow":3,"slots":{"R_cash":[],"R_s1":[{"n":"Максим","a":""}],"R_s2":[{"n":"Ёна","a":""}],"P_cash":[],"P_s1":[{"n":"Ира","a":""}],"P_s2":[{"n":"Вера","a":""}]},"note":"","filled":true},{"date":"26.06.2026","iso":"2026-06-26","dow":4,"slots":{"R_cash":[],"R_s1":[{"n":"Геля","a":""}],"R_s2":[{"n":"Максим","a":""}],"P_cash":[],"P_s1":[{"n":"Ёна","a":""}],"P_s2":[{"n":"Вера","a":""}]},"note":"","filled":true},{"date":"27.06.2026","iso":"2026-06-27","dow":5,"slots":{"R_cash":[],"R_s1":[{"n":"Ёна","a":""}],"R_s2":[{"n":"Ёна","a":""}],"P_cash":[],"P_s1":[{"n":"Ира","a":""}],"P_s2":[{"n":"Даша","a":""}]},"note":"","filled":true},{"date":"28.06.2026","iso":"2026-06-28","dow":6,"slots":{"R_cash":[],"R_s1":[{"n":"Максим","a":""}],"R_s2":[{"n":"Геля","a":""}],"P_cash":[],"P_s1":[{"n":"Ёна","a":""}],"P_s2":[{"n":"Даша","a":""}]},"note":"Собрание общее в 18:30","filled":true},{"date":"29.06.2026","iso":"2026-06-29","dow":0,"slots":{"R_cash":[],"R_s1":[{"n":"Вера","a":""}],"R_s2":[{"n":"Ира","a":""}],"P_cash":[],"P_s1":[{"n":"Арс","a":""}],"P_s2":[{"n":"Геля","a":""}]},"note":"","filled":true},{"date":"30.06.2026","iso":"2026-06-30","dow":1,"slots":{"R_cash":[],"R_s1":[{"n":"Даша","a":""}],"R_s2":[{"n":"Ёна","a":""}],"P_cash":[],"P_s1":[{"n":"Катя","a":""}],"P_s2":[{"n":"Максим","a":""}]},"note":"сделать инвентеризацию","filled":true},{"date":"01.07.2026","iso":"2026-07-01","dow":2,"slots":{"R_cash":[],"R_s1":[{"n":"Даша","a":""}],"R_s2":[{"n":"Ира","a":""}],"P_cash":[],"P_s1":[{"n":"Максим","a":""}],"P_s2":[{"n":"Максим","a":""}]},"note":"","filled":true},{"date":"02.07.2026","iso":"2026-07-02","dow":3,"slots":{"R_cash":[],"R_s1":[{"n":"Даша","a":""}],"R_s2":[{"n":"Арс","a":""}],"P_cash":[],"P_s1":[{"n":"Катя","a":""}],"P_s2":[{"n":"Ира","a":""}]},"note":"","filled":true},{"date":"03.07.2026","iso":"2026-07-03","dow":4,"slots":{"R_cash":[],"R_s1":[{"n":"Вера","a":""}],"R_s2":[{"n":"Вера","a":""}],"P_cash":[],"P_s1":[{"n":"Катя","a":""}],"P_s2":[{"n":"Ёна","a":""}]},"note":"","filled":true},{"date":"04.07.2026","iso":"2026-07-04","dow":5,"slots":{"R_cash":[],"R_s1":[{"n":"Ира","a":""}],"R_s2":[{"n":"Максим","a":""}],"P_cash":[],"P_s1":[{"n":"Ёна","a":""}],"P_s2":[{"n":"Ёна","a":""}]},"note":"","filled":true},{"date":"05.07.2026","iso":"2026-07-05","dow":6,"slots":{"R_cash":[],"R_s1":[{"n":"Максим","a":""}],"R_s2":[{"n":"Максим","a":""}],"P_cash":[],"P_s1":[{"n":"Ёна","a":""}],"P_s2":[{"n":"Геля","a":""}]},"note":"","filled":true},{"date":"06.07.2026","iso":"2026-07-06","dow":0,"slots":{"R_cash":[],"R_s1":[{"n":"Арс","a":""}],"R_s2":[{"n":"Вера","a":""}],"P_cash":[],"P_s1":[{"n":"Даша","a":""}],"P_s2":[{"n":"Лера","a":""}]},"note":"","filled":true},{"date":"07.07.2026","iso":"2026-07-07","dow":1,"slots":{"R_cash":[],"R_s1":[{"n":"Арс","a":""}],"R_s2":[{"n":"Вера","a":""}],"P_cash":[],"P_s1":[{"n":"Катя","a":""}],"P_s2":[{"n":"Ира","a":""}]},"note":"сделать инвентеризацию","filled":true},{"date":"08.07.2026","iso":"2026-07-08","dow":2,"slots":{"R_cash":[],"R_s1":[{"n":"Вера","a":""}],"R_s2":[{"n":"Вера","a":""}],"P_cash":[],"P_s1":[{"n":"Ёна","a":""}],"P_s2":[{"n":"Ёна","a":""}]},"note":"","filled":true},{"date":"09.07.2026","iso":"2026-07-09","dow":3,"slots":{"R_cash":[],"R_s1":[{"n":"Ира","a":""}],"R_s2":[{"n":"Даша","a":""}],"P_cash":[],"P_s1":[{"n":"Катя","a":""}],"P_s2":[{"n":"Ёна","a":""}]},"note":"","filled":true},{"date":"10.07.2026","iso":"2026-07-10","dow":4,"slots":{"R_cash":[],"R_s1":[{"n":"Максим","a":""}],"R_s2":[{"n":"Вера","a":""}],"P_cash":[],"P_s1":[{"n":"Катя","a":""}],"P_s2":[{"n":"Лера","a":""}]},"note":"","filled":true},{"date":"11.07.2026","iso":"2026-07-11","dow":5,"slots":{"R_cash":[],"R_s1":[{"n":"Арс","a":""}],"R_s2":[{"n":"Лера","a":""}],"P_cash":[],"P_s1":[{"n":"Ёна","a":""}],"P_s2":[{"n":"Максим","a":""}]},"note":"","filled":true},{"date":"12.07.2026","iso":"2026-07-12","dow":6,"slots":{"R_cash":[],"R_s1":[{"n":"Ира","a":""}],"R_s2":[{"n":"Ира","a":""}],"P_cash":[],"P_s1":[{"n":"Максим","a":""}],"P_s2":[{"n":"Максим","a":""}]},"note":"Собрание общее в 18:30","filled":true},{"date":"13.07.2026","iso":"2026-07-13","dow":0,"slots":{"R_cash":[],"R_s1":[],"R_s2":[],"P_cash":[],"P_s1":[],"P_s2":[]},"note":"","filled":false},{"date":"14.07.2026","iso":"2026-07-14","dow":1,"slots":{"R_cash":[],"R_s1":[],"R_s2":[],"P_cash":[],"P_s1":[],"P_s2":[]},"note":"","filled":false},{"date":"15.07.2026","iso":"2026-07-15","dow":2,"slots":{"R_cash":[],"R_s1":[],"R_s2":[],"P_cash":[],"P_s1":[],"P_s2":[]},"note":"","filled":false},{"date":"16.07.2026","iso":"2026-07-16","dow":3,"slots":{"R_cash":[],"R_s1":[],"R_s2":[],"P_cash":[],"P_s1":[],"P_s2":[]},"note":"","filled":false},{"date":"17.07.2026","iso":"2026-07-17","dow":4,"slots":{"R_cash":[],"R_s1":[],"R_s2":[],"P_cash":[],"P_s1":[],"P_s2":[]},"note":"","filled":false},{"date":"18.07.2026","iso":"2026-07-18","dow":5,"slots":{"R_cash":[],"R_s1":[],"R_s2":[],"P_cash":[],"P_s1":[],"P_s2":[]},"note":"","filled":false},{"date":"19.07.2026","iso":"2026-07-19","dow":6,"slots":{"R_cash":[],"R_s1":[],"R_s2":[],"P_cash":[],"P_s1":[],"P_s2":[]},"note":"","filled":false},{"date":"20.07.2026","iso":"2026-07-20","dow":0,"slots":{"R_cash":[],"R_s1":[],"R_s2":[],"P_cash":[],"P_s1":[],"P_s2":[]},"note":"","filled":false},{"date":"21.07.2026","iso":"2026-07-21","dow":1,"slots":{"R_cash":[],"R_s1":[],"R_s2":[],"P_cash":[],"P_s1":[],"P_s2":[]},"note":"","filled":false},{"date":"22.07.2026","iso":"2026-07-22","dow":2,"slots":{"R_cash":[],"R_s1":[],"R_s2":[],"P_cash":[],"P_s1":[],"P_s2":[]},"note":"","filled":false},{"date":"23.07.2026","iso":"2026-07-23","dow":3,"slots":{"R_cash":[],"R_s1":[],"R_s2":[],"P_cash":[],"P_s1":[],"P_s2":[]},"note":"","filled":false},{"date":"24.07.2026","iso":"2026-07-24","dow":4,"slots":{"R_cash":[],"R_s1":[],"R_s2":[],"P_cash":[],"P_s1":[],"P_s2":[]},"note":"","filled":false},{"date":"25.07.2026","iso":"2026-07-25","dow":5,"slots":{"R_cash":[],"R_s1":[],"R_s2":[],"P_cash":[],"P_s1":[],"P_s2":[]},"note":"","filled":false},{"date":"26.07.2026","iso":"2026-07-26","dow":6,"slots":{"R_cash":[],"R_s1":[],"R_s2":[],"P_cash":[],"P_s1":[],"P_s2":[]},"note":"","filled":false},{"date":"27.07.2026","iso":"2026-07-27","dow":0,"slots":{"R_cash":[],"R_s1":[],"R_s2":[],"P_cash":[],"P_s1":[],"P_s2":[]},"note":"","filled":false},{"date":"28.07.2026","iso":"2026-07-28","dow":1,"slots":{"R_cash":[],"R_s1":[],"R_s2":[],"P_cash":[],"P_s1":[],"P_s2":[]},"note":"","filled":false},{"date":"29.07.2026","iso":"2026-07-29","dow":2,"slots":{"R_cash":[],"R_s1":[],"R_s2":[],"P_cash":[],"P_s1":[],"P_s2":[]},"note":"","filled":false},{"date":"30.07.2026","iso":"2026-07-30","dow":3,"slots":{"R_cash":[],"R_s1":[],"R_s2":[],"P_cash":[],"P_s1":[],"P_s2":[]},"note":"","filled":false},{"date":"31.07.2026","iso":"2026-07-31","dow":4,"slots":{"R_cash":[],"R_s1":[],"R_s2":[],"P_cash":[],"P_s1":[],"P_s2":[]},"note":"Празднуем новый год!!!!!","filled":false},{"date":"01.08.2026","iso":"2026-08-01","dow":5,"slots":{"R_cash":[],"R_s1":[],"R_s2":[],"P_cash":[],"P_s1":[],"P_s2":[]},"note":"","filled":false},{"date":"02.08.2026","iso":"2026-08-02","dow":6,"slots":{"R_cash":[],"R_s1":[],"R_s2":[],"P_cash":[],"P_s1":[],"P_s2":[]},"note":"","filled":false},{"date":"03.08.2026","iso":"2026-08-03","dow":0,"slots":{"R_cash":[],"R_s1":[],"R_s2":[],"P_cash":[],"P_s1":[],"P_s2":[]},"note":"","filled":false},{"date":"04.08.2026","iso":"2026-08-04","dow":1,"slots":{"R_cash":[],"R_s1":[],"R_s2":[],"P_cash":[],"P_s1":[],"P_s2":[]},"note":"","filled":false},{"date":"05.08.2026","iso":"2026-08-05","dow":2,"slots":{"R_cash":[],"R_s1":[],"R_s2":[],"P_cash":[],"P_s1":[],"P_s2":[]},"note":"","filled":false},{"date":"06.08.2026","iso":"2026-08-06","dow":3,"slots":{"R_cash":[],"R_s1":[],"R_s2":[],"P_cash":[],"P_s1":[],"P_s2":[]},"note":"","filled":false},{"date":"07.08.2026","iso":"2026-08-07","dow":4,"slots":{"R_cash":[],"R_s1":[],"R_s2":[],"P_cash":[],"P_s1":[],"P_s2":[]},"note":"","filled":false},{"date":"08.08.2026","iso":"2026-08-08","dow":5,"slots":{"R_cash":[],"R_s1":[],"R_s2":[],"P_cash":[],"P_s1":[],"P_s2":[]},"note":"","filled":false},{"date":"09.08.2026","iso":"2026-08-09","dow":6,"slots":{"R_cash":[],"R_s1":[],"R_s2":[],"P_cash":[],"P_s1":[],"P_s2":[]},"note":"","filled":false},{"date":"10.08.2026","iso":"2026-08-10","dow":0,"slots":{"R_cash":[],"R_s1":[],"R_s2":[],"P_cash":[],"P_s1":[],"P_s2":[]},"note":"","filled":false},{"date":"11.08.2026","iso":"2026-08-11","dow":1,"slots":{"R_cash":[],"R_s1":[],"R_s2":[],"P_cash":[],"P_s1":[],"P_s2":[]},"note":"","filled":false},{"date":"12.08.2026","iso":"2026-08-12","dow":2,"slots":{"R_cash":[],"R_s1":[],"R_s2":[],"P_cash":[],"P_s1":[],"P_s2":[]},"note":"","filled":false},{"date":"13.08.2026","iso":"2026-08-13","dow":3,"slots":{"R_cash":[],"R_s1":[],"R_s2":[],"P_cash":[],"P_s1":[],"P_s2":[]},"note":"","filled":false},{"date":"14.08.2026","iso":"2026-08-14","dow":4,"slots":{"R_cash":[],"R_s1":[],"R_s2":[],"P_cash":[],"P_s1":[],"P_s2":[]},"note":"","filled":false},{"date":"15.08.2026","iso":"2026-08-15","dow":5,"slots":{"R_cash":[],"R_s1":[],"R_s2":[],"P_cash":[],"P_s1":[],"P_s2":[]},"note":"","filled":false},{"date":"16.08.2026","iso":"2026-08-16","dow":6,"slots":{"R_cash":[],"R_s1":[],"R_s2":[],"P_cash":[],"P_s1":[],"P_s2":[]},"note":"","filled":false}]}</script>
+<script>
+// ===== источник данных =====
+const SNAPSHOT = JSON.parse(document.getElementById('rota-data').textContent);
+const SHEET_ID = '12CZ6ZVvgWhFKHXyUh3J0TYcA6SdtGaUFppeL1x6Z434';
+const SCHED_GID = '0';
+let DATA = SNAPSHOT;
+
+const MONTHS=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+const MONTHS_SH=['янв','фев','мар','апр','мая','июн','июл','авг','сен','окт','ноя','дек'];
+const MONTHS_CAP=['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
+const DOW_SH=['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
+
+// мутабельные производные (пересобираются при каждом обновлении данных)
+let colorOf={}, chipCss={}, weeks=[], weekIndex=0;
+let state={tab:'schedule', focus:null, period:'all', sort:'shifts'};
+const todayISO=fmtISO(new Date());
+
+// ---- цвета ----
+function hexToRgb(h){h=h.replace('#','');return [parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)];}
+function mix(hex,withC,p){const a=hexToRgb(hex),b=hexToRgb(withC);const r=a.map((v,i)=>Math.round(v*p+b[i]*(1-p)));return `rgb(${r[0]},${r[1]},${r[2]})`;}
+
+// ---- даты ----
+function parseISO(s){const[y,m,dd]=s.split('-').map(Number);return new Date(y,m-1,dd);}
+function fmtISO(dt){return dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0');}
+function weekLabel(wk){
+  const a=wk.start, b=new Date(wk.start); b.setDate(a.getDate()+6);
+  const mA=MONTHS_SH[a.getMonth()], mB=MONTHS_SH[b.getMonth()];
+  if(a.getMonth()===b.getMonth()) return `${a.getDate()}–${b.getDate()} ${mB} ${b.getFullYear()}`;
+  return `${a.getDate()} ${mA} – ${b.getDate()} ${mB} ${b.getFullYear()}`;
+}
+
+// ===== парсинг таблицы (тот же разбор имён, что и при первой сборке) =====
+const COLKEYS=['R_cash','R_s1','R_s2','P_cash','P_s1','P_s2'];
+const COLMETA=[['Разноторг','Касса'],['Разноторг','1 смена'],['Разноторг','2 смена'],['Площадь','Касса'],['Площадь','1 смена'],['Площадь','2 смена']];
+const RU_DOW={'пн':0,'вт':1,'ср':2,'чт':3,'пт':4,'сб':5,'вс':6};
+const ALIAS={'Ена':'Ёна','Ёна':'Ёна','Ëна':'Ёна','Ёнка':'Ёна','Милена':'Милена','Мел':'Милена','Александра':'Саша','Алексендра':'Саша','Саша':'Саша','Сережа':'Сергей','Серёжа':'Сергей','Сергей':'Сергей','Астинь':'Астинь','Аст':'Астинь','Ангелина':'Геля','Геля':'Геля','Алина босс':'Алина','Алина':'Алина'};
+const PALETTE=['#B5512B','#2F7E78','#A8842B','#4A5B9E','#3F7256','#97417E','#356A8C','#9C5A2E','#6E4E9E','#B23D5B','#5B6B57','#2C8C6A','#855397','#877A2E','#46639B','#A24B6E','#7C5A3A','#3A8385','#6E7B3E','#9B5240','#2D7FA0','#7E4E86','#5E5FA6','#A14A3C'];
+
+function parseCSV(text){
+  const rows=[]; let row=[], field='', i=0, q=false;
+  while(i<text.length){
+    const c=text[i];
+    if(q){ if(c==='"'){ if(text[i+1]==='"'){field+='"'; i++;} else q=false; } else field+=c; }
+    else { if(c==='"') q=true;
+      else if(c===','){ row.push(field); field=''; }
+      else if(c==='\n'){ row.push(field); rows.push(row); row=[]; field=''; }
+      else if(c==='\r'){}
+      else field+=c; }
+    i++;
+  }
+  row.push(field); rows.push(row);
+  return rows;
+}
+function splitPeople(cell){ return cell.split(/[\/,]/).map(s=>s.trim()).filter(Boolean); }
+function parseToken(tok){
+  tok=tok.trim(); let ann='';
+  let m=tok.match(/\(([^)]*)\)/);
+  if(m){ ann=m[1].trim(); tok=(tok.slice(0,m.index)+tok.slice(m.index+m[0].length)).trim(); }
+  m=tok.match(/\s(до|с)\s*\d.*$/);
+  if(m){ ann=(ann+' '+tok.slice(m.index).trim()).trim(); tok=tok.slice(0,m.index).trim(); }
+  tok=tok.replace(/^[\s.,]+|[\s.,]+$/g,'');
+  return {n:(ALIAS[tok]||tok), a:ann};
+}
+function buildData(csv){
+  const rows=parseCSV(csv), data=rows.slice(1);
+  const days=[], counts={};
+  for(const r0 of data){
+    const r=r0.slice(); while(r.length<9) r.push('');
+    const d=(r[0]||'').trim();
+    const m=d.match(/^(\d{2})\.(\d{2})\.(\d{4})$/);
+    if(!m) continue;
+    const iso=`${m[3]}-${m[2]}-${m[1]}`;
+    const jsDate=new Date(+m[3],+m[2]-1,+m[1]);
+    let dow=RU_DOW[(r[1]||'').trim().toLowerCase()];
+    if(dow==null) dow=(jsDate.getDay()+6)%7;
+    const slots={}; let filled=false;
+    for(let i=0;i<6;i++){
+      const people=[];
+      for(const tok of splitPeople((r[2+i]||'').trim())){
+        const p=parseToken(tok);
+        if(p.n){ people.push(p); counts[p.n]=(counts[p.n]||0)+1; filled=true; }
+      }
+      slots[COLKEYS[i]]=people;
+    }
+    days.push({date:d,iso,dow,slots,note:(r[8]||'').trim(),filled});
+  }
+  const sorted=Object.keys(counts).sort((a,b)=>counts[b]-counts[a]||a.localeCompare(b,'ru'));
+  const roster=sorted.map((name,i)=>({name,total:counts[name],color:PALETTE[i%PALETTE.length]}));
+  const filledDays=days.filter(d=>d.filled);
+  const meta={
+    first: filledDays.length?filledDays[0].date:'—', last: filledDays.length?filledDays[filledDays.length-1].date:'—',
+    total_days:days.length, filled_days:filledDays.length, people:roster.length,
+    shifts:Object.values(counts).reduce((a,b)=>a+b,0),
+    cols:COLKEYS.map((k,i)=>({key:k,loc:COLMETA[i][0],role:COLMETA[i][1]}))
+  };
+  return {meta,roster,days};
+}
+
+// ---- чипы ----
+function chip(p){
+  const cs=chipCss[p.n]||{c:'#9C8A72',cb:'#eee',cb2:'#e3e3e3',cd:'#ccc',cf:'#444'};
+  const foc = state.focus===p.n ? ' is-focus':'';
+  const ann = p.a ? ` <span class="ann">${p.a}</span>`:'';
+  const style=`--c:${cs.c};--cb:${cs.cb};--cb2:${cs.cb2};--cd:${cs.cd};--cf:${cs.cf}`;
+  return `<span class="chip${foc}" style="${style}" data-name="${p.n}">${p.n}${ann}</span>`;
+}
+function slotCell(arr){
+  if(!arr||!arr.length) return '<span class="empty">—</span>';
+  return arr.map(chip).join('');
+}
+
+// ---- расписание ----
+const ROLE_ORDER=[['s1','1 смена'],['s2','2 смена'],['cash','Касса']];
+function renderSchedule(){
+  document.getElementById('weektitle').innerHTML =
+    `${weekLabel(weeks[weekIndex])}<small>неделя ${weekIndex+1} из ${weeks.length}</small>`;
+  jump.value=weekIndex;
+  document.getElementById('prev').disabled = weekIndex===0;
+  document.getElementById('next').disabled = weekIndex===weeks.length-1;
+
+  const wk=weeks[weekIndex];
+  const useRcash=wk.days.some(d=>d&&d.slots.R_cash.length);
+  const usePcash=wk.days.some(d=>d&&d.slots.P_cash.length);
+  const Rroles=ROLE_ORDER.filter(r=>r[0]!=='cash'||useRcash);
+  const Proles=ROLE_ORDER.filter(r=>r[0]!=='cash'||usePcash);
+
+  if(!wk.days.some(d=>d&&d.filled)){
+    document.getElementById('board').innerHTML=`<div class="notice">На этой неделе график ещё не заполнен.</div>`;
+    return;
+  }
+  const colspanR=Rroles.length, colspanP=Proles.length;
+  let head=`<thead>
+    <tr class="grp">
+      <th class="corner">День</th>
+      <th class="locR" colspan="${colspanR}">Разноторг</th>
+      <th class="locP sep" colspan="${colspanP}">Площадь</th>
+    </tr>
+    <tr class="roles">
+      <th></th>
+      ${Rroles.map(r=>`<th>${r[1]}</th>`).join('')}
+      ${Proles.map((r,i)=>`<th${i===0?' class="sep"':''}>${r[1]}</th>`).join('')}
+    </tr></thead>`;
+
+  let body='<tbody>';
+  wk.days.forEach((d,i)=>{
+    const dt=new Date(wk.start); dt.setDate(wk.start.getDate()+i);
+    const iso=fmtISO(dt);
+    const dow=i; const weekend = dow>=5;
+    const isToday = iso===todayISO;
+    const cls=[weekend?'weekend':'', isToday?'today':''].filter(Boolean).join(' ');
+    const dateLab = `${dt.getDate()} ${MONTHS_SH[dt.getMonth()]}`;
+    const cells = (roles,loc)=>roles.map((r,ri)=>{
+      const key = loc+'_'+(r[0]==='cash'?'cash':r[0]);
+      const arr = d? d.slots[key]:null;
+      return `<td${ri===0&&loc==='P'?' class="sep"':''}>${slotCell(arr)}</td>`;
+    }).join('');
+    body+=`<tr class="${cls}" style="animation-delay:${i*0.03}s">
+      <td class="daycell"><div class="dow">${DOW_SH[dow]}</div><div class="dt">${dateLab}</div></td>
+      ${cells(Rroles,'R')}
+      ${cells(Proles,'P')}
+    </tr>`;
+    if(d&&d.note){
+      body+=`<tr class="noteRow"><td colspan="${1+colspanR+colspanP}"><span class="tag">заметка</span>${d.note}</td></tr>`;
+    }
+  });
+  body+='</tbody>';
+  document.getElementById('board').innerHTML=`<table>${head}${body}</table>`;
+}
+
+// ---- команда ----
+function computeTeam(days){
+  const m={};
+  DATA.roster.forEach(r=>m[r.name]={name:r.name,color:r.color,total:0,
+    loc:{Разноторг:0,Площадь:0}, role:{'1 смена':0,'2 смена':0,'Касса':0}, dow:[0,0,0,0,0,0,0]});
+  const colMeta={}; DATA.meta.cols.forEach(c=>colMeta[c.key]=c);
+  days.forEach(d=>{
+    for(const k in d.slots){ const meta=colMeta[k];
+      d.slots[k].forEach(p=>{ const t=m[p.n]; if(!t)return;
+        t.total++; t.loc[meta.loc]++; t.role[meta.role]++; t.dow[d.dow]++; });
+    }
+  });
+  return DATA.roster.map(r=>m[r.name]);
+}
+function renderTeam(){
+  const days = state.period==='all' ? DATA.days
+             : DATA.days.filter(d=>d.iso.slice(0,7)===state.period);
+  let team=computeTeam(days).filter(t=>t.total>0);
+  if(state.sort==='name') team.sort((a,b)=>a.name.localeCompare(b.name,'ru'));
+  else team.sort((a,b)=>b.total-a.total || a.name.localeCompare(b.name,'ru'));
+  const totalShifts=team.reduce((s,t)=>s+t.total,0);
+  const plabel = state.period==='all' ? 'Всё время'
+    : (()=>{const[y,mo]=state.period.split('-'); return MONTHS_CAP[+mo-1]+' '+y;})();
+  document.getElementById('psummary').innerHTML =
+    `${plabel} <span style="color:var(--muted);font-weight:600;font-size:14px">· ${totalShifts} смен · ${team.length} чел.</span>`;
+  if(!team.length){ document.getElementById('cards').innerHTML='<div class="notice">За этот период смен не зафиксировано.</div>'; return; }
+  const maxDow=Math.max(1,...team.flatMap(t=>t.dow));
+  const colMeta={}; DATA.meta.cols.forEach(c=>colMeta[c.key]=c);
+  const LOC_COLOR={'Разноторг':'#B5512B','Площадь':'#3F7256'};
+  const ROLE_SHORT={'1 смена':'1','2 смена':'2','Касса':'касса'};
+  function shiftListHtml(name){
+    const byIso={}; let count=0;
+    days.forEach(d=>{ for(const k in d.slots){ d.slots[k].forEach(p=>{ if(p.n===name){
+      const mt=colMeta[k]; (byIso[d.iso]||(byIso[d.iso]=[])).push({loc:mt.loc,role:mt.role,ann:p.a}); count++; } }); } });
+    const months=[...new Set(Object.keys(byIso).map(s=>s.slice(0,7)))].sort().reverse();
+    const cals=months.map(ym=>{
+      const [Y,M]=ym.split('-').map(Number);
+      const off=(new Date(Y,M-1,1).getDay()+6)%7, ndays=new Date(Y,M,0).getDate();
+      let cells='';
+      for(let i=0;i<off;i++) cells+='<div class="mc-cell mc-empty"></div>';
+      for(let dd=1; dd<=ndays; dd++){
+        const iso=`${Y}-${String(M).padStart(2,'0')}-${String(dd).padStart(2,'0')}`;
+        const sh=byIso[iso];
+        if(sh){
+          const bg=LOC_COLOR[sh[0].loc]||'#888';
+          const lab=sh.map(x=>ROLE_SHORT[x.role]||x.role).join('·');
+          const tip=sh.map(x=>`${x.loc} · ${x.role}${x.ann?' · '+x.ann:''}`).join(' / ');
+          cells+=`<div class="mc-cell mc-on" style="background:${bg}" title="${tip}"><span class="mc-d">${dd}</span><span class="mc-l">${lab}</span></div>`;
+        } else cells+=`<div class="mc-cell"><span class="mc-d">${dd}</span></div>`;
+      }
+      const dows=DOW_SH.map(x=>`<div class="mc-dow">${x}</div>`).join('');
+      return `<div class="minical"><div class="mc-title">${MONTHS_CAP[M-1]} ${Y}</div><div class="mc-grid">${dows}${cells}</div></div>`;
+    }).join('');
+    return `<div class="shiftlist"><div class="slhead">Смены за период · ${count}</div>`
+      +`<div class="mc-legend"><span><i style="background:#B5512B"></i>Разноторг</span><span><i style="background:#3F7256"></i>Площадь</span></div>`
+      +`<div class="mc-wrap">${cals||'<div class="mc-title">—</div>'}</div></div>`;
+  }
+  document.getElementById('cards').innerHTML=team.map(t=>{
+    const pR=t.loc['Разноторг'], pP=t.loc['Площадь'], tot=pR+pP||1;
+    const heat=t.dow.map((v,i)=>{
+      const inten = v? (0.18+0.82*v/maxDow):0;
+      const bg = v? mix(t.color,'#FFFFFF',inten):'var(--line2)';
+      const fg = v? (inten>0.5?'#fff':mix(t.color,'#241a10',.7)):'transparent';
+      return `<div class="h"><div class="cell" style="background:${bg};color:${fg}">${v||''}</div><div class="lab">${DOW_SH[i]}</div></div>`;
+    }).join('');
+    const foc=state.focus===t.name?' is-focus':'';
+    return `<div class="pcard${foc}" style="--c:${t.color}" data-name="${t.name}">
+      <div class="top">
+        <div class="nm"><span class="dot"></span>${t.name}</div>
+        <div class="tot"><b>${t.total}</b><span>смен</span></div>
+      </div>
+      <div class="bar"><i style="width:${pR/tot*100}%;background:${t.color}"></i><i style="width:${pP/tot*100}%;background:${mix(t.color,'#FFFFFF',.45)}"></i></div>
+      <div class="legend2"><span>Разноторг&nbsp;<b>${pR}</b></span><span><b>${pP}</b>&nbsp;Площадь</span></div>
+      <div class="rolerow">
+        <div class="rolepill"><b>${t.role['1 смена']}</b><span>1 смена</span></div>
+        <div class="rolepill"><b>${t.role['2 смена']}</b><span>2 смена</span></div>
+        <div class="rolepill"><b>${t.role['Касса']}</b><span>касса</span></div>
+      </div>
+      <div class="heat-wrap">
+        <div class="cap">по дням недели</div>
+        <div class="heat">${heat}</div>
+      </div>
+      ${foc?shiftListHtml(t.name):''}
+    </div>`;
+  }).join('');
+}
+
+// ===== пересборка всего, что зависит от данных =====
+const jump=document.getElementById('jump');
+function rebuild(){
+  colorOf={}; chipCss={};
+  DATA.roster.forEach(r=>{ colorOf[r.name]=r.color; chipCss[r.name]={
+    c:r.color, cb:mix(r.color,'#FFFCF5',.16), cb2:mix(r.color,'#FFFCF5',.30),
+    cd:mix(r.color,'#FFFCF5',.42), cf:mix(r.color,'#241a10',.78)};});
+
+  const dayMap={}; DATA.days.forEach(d=>dayMap[d.iso]=d);
+  const isos=DATA.days.map(d=>d.iso).sort();
+  let start=parseISO(isos[0]); start.setDate(start.getDate()-((start.getDay()+6)%7));
+  let end=parseISO(isos[isos.length-1]);
+  weeks=[];
+  for(let cur=new Date(start); cur<=end; cur.setDate(cur.getDate()+7)){
+    const wk={start:new Date(cur), days:[]};
+    for(let i=0;i<7;i++){const dt=new Date(cur); dt.setDate(cur.getDate()+i); wk.days.push(dayMap[fmtISO(dt)]||null);}
+    weeks.push(wk);
+  }
+  weekIndex=weeks.findIndex(wk=>wk.days.some(d=>d&&d.iso===todayISO));
+  if(weekIndex<0){ weekIndex=weeks.findIndex(wk=>wk.start>new Date(todayISO));
+    if(weekIndex<0) weekIndex=weeks.length-1; else weekIndex=Math.max(0,weekIndex-1); }
+
+  document.getElementById('subtitle').textContent =
+    `Две точки — Разноторг и Площадь, две смены и касса. Период ${DATA.meta.first} — ${DATA.meta.last}. Кликай по имени, чтобы выследить любого бариста.`;
+  document.getElementById('foot').textContent = `${DATA.meta.shifts} смен · ${DATA.meta.people} человек`;
+  const statDefs=[['shifts','смен всего'],['people','человек'],['filled_days','рабочих дней']];
+  document.getElementById('stats').innerHTML = statDefs.map(([k,l])=>
+    `<div class="stat"><b>${DATA.meta[k]}</b><span>${l}</span></div>`).join('') +
+    `<div class="stat"><b>2</b><span>точки</span></div>`;
+
+  jump.innerHTML=weeks.map((wk,i)=>`<option value="${i}">${weekLabel(wk)}</option>`).join('');
+
+  const months=[...new Set(DATA.days.filter(d=>d.filled).map(d=>d.iso.slice(0,7)))].sort();
+  const opt=m=>{const[y,mo]=m.split('-'); return `<option value="${m}">${MONTHS_CAP[+mo-1]} ${y}</option>`;};
+  const ps=document.getElementById('periodSel');
+  ps.innerHTML='<option value="all">Всё время</option>'+months.map(opt).join('');
+  ps.value = months.includes(state.period)||state.period==='all' ? state.period : 'all';
+
+  if(state.tab==='team') renderTeam(); else renderSchedule();
+}
+
+// ===== обработчики (вешаются один раз) =====
+function setFocus(name){
+  state.focus = (state.focus===name)?null:name;
+  document.body.classList.toggle('focusing', !!state.focus);
+  const fb=document.getElementById('focusbar');
+  if(state.focus){ fb.classList.add('on');
+    document.getElementById('focusname').textContent=state.focus;
+    document.getElementById('focusdot').style.background=colorOf[state.focus]||'#999';
+  } else fb.classList.remove('on');
+  if(state.tab==='schedule') renderSchedule(); else renderTeam();
+}
+document.getElementById('focusclear').onclick=()=>setFocus(state.focus);
+document.body.addEventListener('click',e=>{
+  const el=e.target.closest('[data-name]'); if(el && !e.target.closest('.shiftlist')) setFocus(el.dataset.name);
+});
+document.getElementById('prev').onclick=()=>{if(weekIndex>0){weekIndex--;renderSchedule();}};
+document.getElementById('next').onclick=()=>{if(weekIndex<weeks.length-1){weekIndex++;renderSchedule();}};
+document.getElementById('todayBtn').onclick=()=>{
+  let i=weeks.findIndex(wk=>wk.days.some(d=>d&&d.iso===todayISO));
+  if(i<0)i=weekIndex; weekIndex=i; renderSchedule();
+};
+jump.onchange=()=>{weekIndex=+jump.value; renderSchedule();};
+document.querySelectorAll('.tab').forEach(btn=>btn.onclick=()=>{
+  state.tab=btn.dataset.tab;
+  document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-selected', b===btn));
+  document.getElementById('view-schedule').hidden = state.tab!=='schedule';
+  document.getElementById('view-team').hidden = state.tab!=='team';
+  if(state.tab==='team') renderTeam(); else renderSchedule();
+});
+document.getElementById('periodSel').onchange=e=>{state.period=e.target.value; renderTeam();};
+document.getElementById('sortSel').onchange=e=>{state.sort=e.target.value; renderTeam();};
+
+// ===== живое чтение таблицы =====
+function setStatus(txt,cls){ const el=document.getElementById('livestatus'); if(el){ el.textContent=txt; el.className='livestatus '+(cls||''); } }
+function fetchCSV(gid){
+  const url=`https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?format=csv&gid=${gid}&_=${Date.now()}`;
+  return fetch(url).then(r=>{ if(!r.ok) throw new Error('http '+r.status); return r.text(); });
+}
+async function boot(){
+  rebuild();
+  setStatus('обновляю из таблицы…','loading');
+  try{
+    const csv=await fetchCSV(SCHED_GID);
+    DATA=buildData(csv);
+    rebuild();
+    const t=new Date();
+    setStatus('из таблицы · '+String(t.getHours()).padStart(2,'0')+':'+String(t.getMinutes()).padStart(2,'0'),'ok');
+  }catch(e){
+    setStatus('нет связи с таблицей — показан сохранённый снимок','warn');
+  }
+}
+const rb=document.getElementById('refreshBtn'); if(rb) rb.onclick=boot;
+boot();
+</script>
+</body>
+</html>
